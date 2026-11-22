@@ -156,6 +156,7 @@
   "SHADER_EXPORT_FAIL": "RyuSAK shader'larınızı paylaşım için hazırlayamadı.",
   "shaderList": "Paylaşılan shader'lar",
   "shaderListIntro": "RyuSAK topluluğunun shader paylaştığı tüm oyunlar. Her önbellek kaç shader içerdiğini ve önbellek sürümünü gösterir. Vurgulanan önbellek, RyuSAK'ın sizin için indireceği önbellektir; Ryubing'inizin önbellek sürümü için bir önbellek varsa o vurgulanır. Hiçbir önbellek vurgulanmamışsa, RyuSAK'ın sizin için indirebileceği bir önbellek henüz yok.",
+  "shaderListIntroOtherEmulator": "RyuSAK topluluğunun shader paylaştığı tüm oyunlar ve her önbelleğin shader sayısı ile önbellek sürümü. Bu önbellekler yalnızca Ryujinx ve Ryubing'de çalışır, bu yüzden RyuSAK bunları {emulator} için indirmez; {emulator} siz oynarken kendi shader önbelleğini oluşturur.",
   "shaderListSummary": "{games} oyun, {caches} önbellek",
   "shaderListLastShare": "Son paylaşım: {date}",
   "shaderListSearch": "Oyun adı veya başlık kimliğiyle ara",

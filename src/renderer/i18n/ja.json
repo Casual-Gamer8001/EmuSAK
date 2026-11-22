@@ -156,6 +156,7 @@
   "SHADER_EXPORT_FAIL": "共有用のシェーダーを準備できませんでした。",
   "shaderList": "共有シェーダー",
   "shaderListIntro": "RyuSAKコミュニティがシェーダーを共有したすべてのゲームです。各キャッシュにはシェーダー数とキャッシュバージョンが表示されます。強調表示されたキャッシュは、RyuSAKがダウンロードするキャッシュです。お使いのRyubingのキャッシュバージョン用のキャッシュがあれば、それが選ばれます。強調表示されたキャッシュがない場合は、RyuSAKがダウンロードできるキャッシュはまだありません。",
+  "shaderListIntroOtherEmulator": "RyuSAKコミュニティがシェーダーを共有したすべてのゲームと、各キャッシュのシェーダー数とキャッシュバージョンです。これらのキャッシュはRyujinxとRyubingでのみ使えるため、RyuSAKは{emulator}用にはダウンロードしません。{emulator}はプレイ中に独自のシェーダーキャッシュを作成します。",
   "shaderListSummary": "{games} ゲーム、{caches} キャッシュ",
   "shaderListLastShare": "最終共有: {date}",
   "shaderListSearch": "ゲーム名またはタイトルIDで検索",
