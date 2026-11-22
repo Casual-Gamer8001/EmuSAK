@@ -155,7 +155,7 @@
   "SHADER_BUILDER_FAILED": "Det gick inte att skapa shaders: {message}",
   "SHADER_EXPORT_FAIL": "RyuSAK kunde inte förbereda dina shaders för delning.",
   "shaderList": "Delade shaders",
-  "shaderListIntro": "Alla spel som RyuSAK-communityn har delat shaders för. Varje cache visar hur många shaders den har och dess cacheversion. Den markerade cachen matchar din Ryubings cacheversion. Den med färgad ram är spelets standardcache, som RyuSAK laddar ner när det inte finns någon cache för din version.",
+  "shaderListIntro": "Alla spel som RyuSAK-communityn har delat shaders för. Varje cache visar hur många shaders den har och dess cacheversion. Den markerade cachen är den som RyuSAK laddar ner åt dig, och den matchar din Ryubings cacheversion när det finns en cache för den. Om ingen cache är markerad finns det ännu ingen som RyuSAK kan ladda ner åt dig.",
   "shaderListSummary": "{games} spel, {caches} cacher",
   "shaderListLastShare": "Senast delad: {date}",
   "shaderListSearch": "Sök efter spel eller titel-ID",
@@ -166,7 +166,6 @@
   "shaderListGame": "Spel",
   "shaderListCaches": "Cacher",
   "shaderListShared": "Senast delad",
-  "shaderListDefault": "Standardcache",
   "shaderListLegacy": "äldre",
   "shaderListLegacyHint": "Delad innan RyuSAK sparade cacheversioner",
   "shaderListInLibrary": "I ditt bibliotek",
@@ -177,5 +176,5 @@
   "shaderListCacheTooltip": "{count} shaders, cacheversion {version}",
   "shaderListYourVersion": "Din Ryubings cacheversion: {version}",
   "shaderListYourVersionUnknown": "RyuSAK har inte hittat din Ryubings cacheversion än. Starta ett spel i Ryubing en gång och uppdatera sedan den här sidan.",
-  "shaderListYourVersionChip": "Din version"
+  "shaderListYouGet": "RyuSAK laddar ner den här åt dig"
 }
