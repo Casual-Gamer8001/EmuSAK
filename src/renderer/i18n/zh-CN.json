@@ -155,7 +155,7 @@
   "SHADER_BUILDER_FAILED": "生成着色器失败：{message}",
   "SHADER_EXPORT_FAIL": "RyuSAK 无法准备要共享的着色器。",
   "shaderList": "共享着色器",
-  "shaderListIntro": "RyuSAK 社区共享过着色器的所有游戏。每个缓存都会显示其着色器数量和缓存版本，突出显示的是默认缓存。RyuSAK 会下载与你的 Ryubing 缓存版本匹配的缓存；如果没有匹配的，则下载默认缓存。",
+  "shaderListIntro": "RyuSAK 社区共享过着色器的所有游戏。每个缓存都会显示其着色器数量和缓存版本。突出显示的缓存与你的 Ryubing 缓存版本一致。带彩色边框的是游戏的默认缓存；如果没有适合你版本的缓存，RyuSAK 会下载它。",
   "shaderListSummary": "{games} 个游戏，{caches} 个缓存",
   "shaderListLastShare": "上次共享：{date}",
   "shaderListSearch": "按游戏名称或游戏 ID 搜索",
@@ -174,5 +174,8 @@
   "shaderListUnknownTitle": "未知游戏",
   "shaderListNoMatch": "没有与搜索匹配的游戏。",
   "shaderListUnavailable": "RyuSAK 无法加载着色器列表。请检查网络连接，然后刷新。",
-  "shaderListCacheTooltip": "{count} 个着色器，缓存版本 {version}"
+  "shaderListCacheTooltip": "{count} 个着色器，缓存版本 {version}",
+  "shaderListYourVersion": "你的 Ryubing 缓存版本：{version}",
+  "shaderListYourVersionUnknown": "RyuSAK 尚未找到你的 Ryubing 缓存版本。请先在 Ryubing 中启动一次游戏，然后刷新此页面。",
+  "shaderListYourVersionChip": "你的版本"
 }

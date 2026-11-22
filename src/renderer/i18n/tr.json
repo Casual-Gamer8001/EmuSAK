@@ -155,7 +155,7 @@
   "SHADER_BUILDER_FAILED": "Shader oluşturma başarısız oldu: {message}",
   "SHADER_EXPORT_FAIL": "RyuSAK shader'larınızı paylaşım için hazırlayamadı.",
   "shaderList": "Paylaşılan shader'lar",
-  "shaderListIntro": "RyuSAK topluluğunun shader paylaştığı tüm oyunlar. Her önbellek kaç shader içerdiğini ve önbellek sürümünü gösterir; vurgulanan önbellek varsayılandır. RyuSAK, Ryubing'inizin önbellek sürümüyle eşleşen önbelleği, eşleşen yoksa varsayılanı indirir.",
+  "shaderListIntro": "RyuSAK topluluğunun shader paylaştığı tüm oyunlar. Her önbellek kaç shader içerdiğini ve önbellek sürümünü gösterir. Vurgulanan önbellek Ryubing'inizin önbellek sürümüyle eşleşir. Renkli çerçeveli olan, oyunun varsayılan önbelleğidir; sürümünüz için önbellek yoksa RyuSAK onu indirir.",
   "shaderListSummary": "{games} oyun, {caches} önbellek",
   "shaderListLastShare": "Son paylaşım: {date}",
   "shaderListSearch": "Oyun adı veya başlık kimliğiyle ara",
@@ -174,5 +174,8 @@
   "shaderListUnknownTitle": "Bilinmeyen oyun",
   "shaderListNoMatch": "Aramanızla eşleşen oyun yok.",
   "shaderListUnavailable": "RyuSAK shader listesini yükleyemedi. Bağlantınızı kontrol edip yenileyin.",
-  "shaderListCacheTooltip": "{count} shader, önbellek sürümü {version}"
+  "shaderListCacheTooltip": "{count} shader, önbellek sürümü {version}",
+  "shaderListYourVersion": "Ryubing önbellek sürümünüz: {version}",
+  "shaderListYourVersionUnknown": "RyuSAK, Ryubing önbellek sürümünüzü henüz bulamadı. Ryubing'de bir oyunu bir kez başlatın, ardından bu sayfayı yenileyin.",
+  "shaderListYourVersionChip": "Sizin sürümünüz"
 }

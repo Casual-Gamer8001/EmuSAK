@@ -12,7 +12,7 @@ import EShopMetaService from "../services/EShopMetaService";
 import openFolderForGame, { openFolderIPCProps } from "./openFolderForGame";
 import ryujinxCompatibility, { ryujinxCompatibilityProps } from "./ryujinxCompatibility";
 import downloadCommunitySave from "./savesDownload";
-import { countShaders, countShadersProps, getShaderCacheKey, installShaders, installShadersProps, shareShaders } from "./shaders";
+import { countShaders, countShadersProps, getShaderCacheKey, getShaderCacheKeys, installShaders, installShadersProps, shareShaders } from "./shaders";
 import { runShaderBuilder, runShaderBuilderProps } from "./shaderBuilder";
 import { searchGameBanana, searchProps } from "./gamebanana";
 import {
@@ -43,6 +43,7 @@ export type IPCCalls = {
   "download-community-save": ReturnType<typeof downloadCommunitySave>,
   "count-shaders": ReturnType<typeof countShaders>,
   "get-shader-cache-key": ReturnType<typeof getShaderCacheKey>,
+  "get-shader-cache-keys": ReturnType<typeof getShaderCacheKeys>,
   "install-shaders": ReturnType<typeof installShaders>,
   "share-shaders": ReturnType<typeof shareShaders>,
   "run-shader-builder": ReturnType<typeof runShaderBuilder>,
@@ -74,6 +75,7 @@ const makeIpcRoutes = (mainWindow: BrowserWindow) => {
   ipcMain.handle("download-community-save", async (_, fileName: string) => downloadCommunitySave(fileName));
   ipcMain.handle("count-shaders", async (_, ...args: countShadersProps) => countShaders(...args));
   ipcMain.handle("get-shader-cache-key", async (_, titleId: string, dataPath: string) => getShaderCacheKey(titleId, dataPath));
+  ipcMain.handle("get-shader-cache-keys", async (_, dataPath: string, emulator?: EmulatorKind) => getShaderCacheKeys(dataPath, emulator));
   ipcMain.handle("install-shaders", async (_, ...args: installShadersProps) => installShaders(mainWindow, ...args));
   ipcMain.handle("share-shaders", async (_, ...args: shareShaders) => shareShaders(mainWindow, ...args));
   ipcMain.handle("run-shader-builder", async (_, ...args: runShaderBuilderProps) => runShaderBuilder(mainWindow, ...args));

@@ -111,6 +111,7 @@ const GameDetailComponent = () => {
   const [builtShadersCount, setBuiltShadersCount] = useState(0);
   const [shaderBuilderBusy, setShaderBuilderBusy] = useState(false);
   const [localShaderCacheKey, setLocalShaderCacheKey] = useState<string>(null);
+  const [newestShaderCacheKey, setNewestShaderCacheKey] = useState<string>(null);
   const [customCoverUrl, setCustomCoverUrl] = useState("");
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -169,6 +170,9 @@ const GameDetailComponent = () => {
       refreshShaderIndexAction();
       invokeIpc("count-shaders", titleId, dataPath, shadersMinVersion).then(setLocalShadersCount);
       invokeIpc("get-shader-cache-key", titleId, dataPath).then(setLocalShaderCacheKey);
+      invokeIpc("get-shader-cache-keys", dataPath, emulator)
+        .then(keys => setNewestShaderCacheKey(keys.newest))
+        .catch(() => setNewestShaderCacheKey(null));
       invokeIpc("run-shader-builder", "status", titleId, dataPath)
         .then(outcome => setBuiltShadersCount(outcome.ok ? +outcome.result.builtPrograms || 0 : 0))
         .catch(() => setBuiltShadersCount(0));
@@ -349,9 +353,12 @@ const GameDetailComponent = () => {
     return null;
   }
 
-  const matchingShaderVariant = localShaderCacheKey ? ryujinxShaderVariants?.[metaData.id]?.[localShaderCacheKey] : null;
+  // A game without a shader cache of its own gets the cache for the version the user's Ryubing writes now,
+  // the one the shared shaders list highlights.
+  const downloadCacheKey = localShaderCacheKey || newestShaderCacheKey;
+  const matchingShaderVariant = downloadCacheKey ? ryujinxShaderVariants?.[metaData.id]?.[downloadCacheKey] : null;
   const hasShaderVariants = Object.keys(ryujinxShaderVariants?.[metaData.id] || {}).length > 0;
-  const shouldShowLaunchGameForShadersReminder = !localShaderCacheKey && hasShaderVariants && !ryujinxShaders[metaData.id];
+  const shouldShowLaunchGameForShadersReminder = !localShaderCacheKey && !matchingShaderVariant && hasShaderVariants && !ryujinxShaders[metaData.id];
   const ryusakShadersCount = matchingShaderVariant?.shaderCount || ryujinxShaders[metaData.id] || 0;
   const ryusakShadersPath = matchingShaderVariant?.path;
   // Shaders RyuSAK built from the game files stay on this computer, so they don't count towards sharing.

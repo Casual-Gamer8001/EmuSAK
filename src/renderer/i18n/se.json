@@ -155,7 +155,7 @@
   "SHADER_BUILDER_FAILED": "Det gick inte att skapa shaders: {message}",
   "SHADER_EXPORT_FAIL": "RyuSAK kunde inte förbereda dina shaders för delning.",
   "shaderList": "Delade shaders",
-  "shaderListIntro": "Alla spel som RyuSAK-communityn har delat shaders för. Varje cache visar hur många shaders den har och dess cacheversion, och den markerade cachen är standard. RyuSAK laddar ner den cache som matchar din Ryubings cacheversion, eller standardcachen om ingen matchar.",
+  "shaderListIntro": "Alla spel som RyuSAK-communityn har delat shaders för. Varje cache visar hur många shaders den har och dess cacheversion. Den markerade cachen matchar din Ryubings cacheversion. Den med färgad ram är spelets standardcache, som RyuSAK laddar ner när det inte finns någon cache för din version.",
   "shaderListSummary": "{games} spel, {caches} cacher",
   "shaderListLastShare": "Senast delad: {date}",
   "shaderListSearch": "Sök efter spel eller titel-ID",
@@ -174,5 +174,8 @@
   "shaderListUnknownTitle": "Okänd titel",
   "shaderListNoMatch": "Inga spel matchar din sökning.",
   "shaderListUnavailable": "RyuSAK kunde inte läsa in shaderlistan. Kontrollera anslutningen och uppdatera sedan.",
-  "shaderListCacheTooltip": "{count} shaders, cacheversion {version}"
+  "shaderListCacheTooltip": "{count} shaders, cacheversion {version}",
+  "shaderListYourVersion": "Din Ryubings cacheversion: {version}",
+  "shaderListYourVersionUnknown": "RyuSAK har inte hittat din Ryubings cacheversion än. Starta ett spel i Ryubing en gång och uppdatera sedan den här sidan.",
+  "shaderListYourVersionChip": "Din version"
 }
