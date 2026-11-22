@@ -34,12 +34,20 @@ export type RyusakShaderVariant = {
   cacheKey: string,
   isDefault: boolean,
   path: string,
+  // Servers record when each cache was last shared and the cache format it was made with.
+  updatedAt?: string | null,
+  cacheMetadata?: { shared?: { codeGenVersion?: number | null } | null } | null,
 };
 
 export type RyusakShaderVariants = {
   [titleId: string]: {
     [cacheKey: string]: RyusakShaderVariant
   };
+};
+
+// Game names the shader server keeps, by title ID. Its games page uses them before the eShop list.
+export type RyusakGameNames = {
+  [titleId: string]: string;
 };
 
 export type EmulatorKind = "ryujinx" | "eden";

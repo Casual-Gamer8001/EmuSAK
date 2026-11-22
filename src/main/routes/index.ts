@@ -1,5 +1,5 @@
 import { ipcMain, BrowserWindow } from "electron";
-import loadComponentIpcHandler, { loadShaderIndexIpcHandler, loadShaderVariantsIpcHandler } from "./loadComponent.ipc";
+import loadComponentIpcHandler, { loadGameNamesIpcHandler, loadShaderIndexIpcHandler, loadShaderVariantsIpcHandler } from "./loadComponent.ipc";
 import {
   getDefaultEmulatorDataPath,
   scanGamesForConfig,
@@ -31,6 +31,7 @@ export type IPCCalls = {
   "load-components": Promise<ReturnType<typeof loadComponentIpcHandler>>,
   "load-shader-index": Promise<ReturnType<typeof loadShaderIndexIpcHandler>>,
   "load-shader-variants": Promise<ReturnType<typeof loadShaderVariantsIpcHandler>>,
+  "load-game-names": Promise<ReturnType<typeof loadGameNamesIpcHandler>>,
   "get-directory": Promise<ReturnType<typeof getDirectory>>,
   "pick-emulator-program": ReturnType<typeof pickEmulatorProgram>,
   "scan-games": Promise<ReturnType<typeof scanGamesForConfig>>,
@@ -61,6 +62,7 @@ const makeIpcRoutes = (mainWindow: BrowserWindow) => {
   ipcMain.handle("load-components", async (_) => loadComponentIpcHandler());
   ipcMain.handle("load-shader-index", async (_) => loadShaderIndexIpcHandler());
   ipcMain.handle("load-shader-variants", async (_) => loadShaderVariantsIpcHandler());
+  ipcMain.handle("load-game-names", async (_) => loadGameNamesIpcHandler());
   ipcMain.handle("get-directory", async (_) => getDirectory(mainWindow));
   ipcMain.handle("pick-emulator-program", async (_, emulator: EmulatorKind) => pickEmulatorProgram(mainWindow, emulator));
   ipcMain.handle("scan-games", async (_, dataPath: string, emulator?: EmulatorKind) => scanGamesForConfig(dataPath, emulator));
