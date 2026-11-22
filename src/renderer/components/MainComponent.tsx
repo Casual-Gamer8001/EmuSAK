@@ -20,6 +20,8 @@ import {
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
+import ListAltOutlinedIcon from "@mui/icons-material/ListAltOutlined";
+import { useNavigate } from "react-router-dom";
 import useTranslation from "../i18n/I18nService";
 import discord_logo from "../resources/discord_logo.png";
 import { EmulatorConfigMeta, EmulatorKind } from "../../types";
@@ -56,6 +58,7 @@ const MainComponent = () => {
   ]);
 
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const configsForEmulator: EmulatorConfigMeta[] = emulatorConfigs.filter((config: EmulatorConfigMeta) => kindOf(config) === currentEmulator);
 
   const onConfigurationChange = (e: SelectChangeEvent) => {
@@ -116,7 +119,7 @@ const MainComponent = () => {
         {
           isSelectedConfigCurrent && (<>
             <Grid container spacing={2}>
-              <Grid item xs={10} lg={11}>
+              <Grid item xs={9} lg={10}>
                 <Grid container spacing={0.5}>
                   <Grid item xs={9} lg={7}>
                     <Tooltip placement="right" title={`${t("readingDataPath")} ${selectedConfig.path}`}>
@@ -163,19 +166,20 @@ const MainComponent = () => {
                   </Grid>
                 </Grid>
               </Grid>
-              <Grid item style={{ lineHeight: "52px" }} xs={2} lg={1}>
-                <Grid container spacing={2}>
-                  <Grid item xs={4}>
-                    <a href="https://discord.gg/kKKFmnaZyc" className="no-blank-icon" target="_blank">
-                      <IconButton edge="start" color="inherit">
-                        <img height={40} src={discord_logo} />
-                      </IconButton>
-                    </a>
-                  </Grid>
-                  <Grid item xs={1}>
-                    <SettingComponent />
-                  </Grid>
-                </Grid>
+              <Grid item xs={3} lg={2}>
+                <Box sx={{ alignItems: "center", display: "flex", gap: 1, height: "52px", justifyContent: "flex-end" }}>
+                  <Tooltip title={t("shaderList")}>
+                    <IconButton onClick={() => navigate("/shaders")} color="inherit" aria-label={t("shaderList")}>
+                      <ListAltOutlinedIcon sx={{ fontSize: 32 }} />
+                    </IconButton>
+                  </Tooltip>
+                  <a href="https://discord.gg/kKKFmnaZyc" className="no-blank-icon" target="_blank">
+                    <IconButton color="inherit">
+                      <img height={40} width={40} src={discord_logo} />
+                    </IconButton>
+                  </a>
+                  <SettingComponent />
+                </Box>
               </Grid>
             </Grid>
             <GameListingComponent config={selectedConfig} />

@@ -1,7 +1,7 @@
 import HttpService from "../services/HttpService";
 import electron from "electron";
 import { SYS_SETTINGS } from "../../index";
-import { RyusakShaders, RyusakShaderVariants } from "../../types";
+import { RyusakGameNames, RyusakShaders, RyusakShaderVariants } from "../../types";
 
 const loadStartupResource = async <T>(name: string, promise: Promise<T>, fallback: T): Promise<T> => {
   try {
@@ -26,3 +26,4 @@ export default loadComponentIpcHandler;
 
 export const loadShaderIndexIpcHandler = async () => loadStartupResource<RyusakShaders>("ryujinx shader list", HttpService.downloadRyujinxShaderList(), {});
 export const loadShaderVariantsIpcHandler = async () => loadStartupResource<RyusakShaderVariants>("ryujinx shader variants", HttpService.downloadRyujinxShaderVariants(), {});
+export const loadGameNamesIpcHandler = async () => loadStartupResource<RyusakGameNames>("game names", HttpService.downloadGameNames(), {});

@@ -6,7 +6,7 @@ import https from "https";
 import httpsProxyAgent from "https-proxy-agent";
 import fs from "fs-extra";
 import path from "path";
-import { MirrorDirMeta, PostShadersBody, RyusakShaders, RyusakShaderVariants, GameBananaSearchGameResult, GameBananaSearchModResult, GameBananaFile } from "../../types";
+import { MirrorDirMeta, PostShadersBody, RyusakGameNames, RyusakShaders, RyusakShaderVariants, GameBananaSearchGameResult, GameBananaSearchModResult, GameBananaFile } from "../../types";
 
 const USER_AGENT = `RyuSAK/${app.getVersion()}`;
 const SHADER_REPOSITORY_URL = "https://ryusak-shader-backend.azurewebsites.net/";
@@ -18,6 +18,7 @@ export enum HTTP_PATHS {
   SHADERS_LIST_MAC  = "metadata/shader_count_macos.json",
   SHADERS_VARIANTS_PC = "metadata/shader_variants_spirv.json",
   SHADERS_VARIANTS_MAC = "metadata/shader_variants_macos.json",
+  GAME_NAMES        = "metadata/game-names.json",
   SHADERS_MIN_VER   = "metadata/shader_min_version.txt",
   SHADERS_ZIP_PC    = "shaders/spirv/{title_id}.zip",
   SHADERS_ZIP_MAC   = "shaders/macos/{title_id}.zip",
@@ -200,6 +201,11 @@ class HttpService {
       ? HTTP_PATHS.SHADERS_VARIANTS_MAC
       : HTTP_PATHS.SHADERS_VARIANTS_PC
     ).catch(() => ({})) as Promise<RyusakShaderVariants>;
+  }
+
+  // Servers without a names list answer 404, which simply means no extra names.
+  public async downloadGameNames() {
+    return this.getFromShaderRepository(HTTP_PATHS.GAME_NAMES).catch(() => ({})) as Promise<RyusakGameNames>;
   }
 
   public async downloadCommunitySaveList() {

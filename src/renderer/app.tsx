@@ -17,6 +17,7 @@ import TOSComponent from "./components/TOSComponent/TOSComponent";
 import AlertComponent from "./components/AlertComponent/AlertComponent";
 import DownloadManagerComponent from "./components/DownloadManagerComponent/DownloadManagerComponent";
 import GameDetailComponent from "./components/GameDetailComponent/GameDetailComponent";
+import ShaderListComponent from "./components/ShaderListComponent/ShaderListComponent";
 import UpdateComponent from "./components/UpdateComponent/UpdateComponent";
 
 import "./styles/index.css";
@@ -105,6 +106,7 @@ const App = () => {
             <Routes>
               <Route path="/" element={<MainComponent />} />
               <Route path="/detail" element={(<GameDetailComponent />)} />
+              <Route path="/shaders" element={(<ShaderListComponent />)} />
             </Routes>
           )
         }
