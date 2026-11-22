@@ -23,6 +23,7 @@ import {
   Typography
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { useNavigate } from "react-router-dom";
 import useStore from "../../actions/state";
@@ -204,7 +205,7 @@ const ShaderListComponent = () => {
   }, [titleIds]);
 
   // Games in the selected configuration open their own page, where the shaders can be downloaded.
-  // Their shader caches also tell which cache version the user's Ryubing writes, which the list highlights.
+  // Their shader caches also tell which cache version the user's Ryubing writes, which decides the cache they get.
   useEffect(() => {
     if (!selectedConfig) {
       return;
@@ -275,6 +276,12 @@ const ShaderListComponent = () => {
   // The same choice the game's page makes: the version of the game's own cache on this computer, otherwise the version
   // the user's Ryubing writes now.
   const yourCacheKey = (game: ListedGame) => localCacheKeys.byTitle[game.id] || localCacheKeys.newest;
+  // The cache the game's Download button gets: the one for that version, or the game's main cache when there's none.
+  // None when the game has neither, which is when the button is turned off.
+  const cacheYouGet = (game: ListedGame) => {
+    const key = yourCacheKey(game);
+    return (key ? game.caches.find(cache => cache.key === key) : undefined) || game.caches.find(cache => cache.isDefault) || null;
+  };
   const yourVersion = localCacheKeys.newest ? versionOfCacheKey(localCacheKeys.newest) : null;
 
   const hasList = titleIds.length > 0;
@@ -368,7 +375,7 @@ const ShaderListComponent = () => {
                       {
                         visibleGames.map(game => {
                           const inLibrary = Boolean(selectedConfig) && libraryIds.has(game.id);
-                          const yourKey = yourCacheKey(game) || null;
+                          const youGet = cacheYouGet(game);
                           return (
                             <TableRow
                               key={game.id}
@@ -412,18 +419,18 @@ const ShaderListComponent = () => {
                                 <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
                                   {
                                     game.caches.map(cache => {
-                                      const isYours = yourKey !== null && cache.key === yourKey;
+                                      const isYours = youGet !== null && cache.key === youGet.key;
                                       const versionLabel = cache.version ?? t("shaderListLegacy");
                                       const details = cache.version
                                         ? fillPlaceholders(t("shaderListCacheTooltip"), { count: cache.count.toLocaleString(), version: cache.version })
                                         : t("shaderListLegacyHint");
-                                      const tags = [isYours && t("shaderListYourVersionChip"), cache.isDefault && t("shaderListDefault")].filter(Boolean);
                                       return (
-                                        <Tooltip key={cache.key} title={tags.length > 0 ? `${details} (${tags.join(", ")})` : details}>
+                                        <Tooltip key={cache.key} title={isYours ? `${details} (${t("shaderListYouGet")})` : details}>
                                           <Chip
                                             size="small"
-                                            color={isYours || cache.isDefault ? "primary" : "default"}
+                                            color={isYours ? "primary" : "default"}
                                             variant={isYours ? "filled" : "outlined"}
+                                            icon={isYours ? <DownloadIcon /> : undefined}
                                             label={`${cache.count.toLocaleString()} · ${versionLabel}`}
                                             sx={{ fontStyle: cache.version ? "normal" : "italic" }}
                                           />
