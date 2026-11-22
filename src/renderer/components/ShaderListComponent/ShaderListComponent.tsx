@@ -30,7 +30,7 @@ import useStore from "../../actions/state";
 import useTranslation from "../../i18n/I18nService";
 import { fillPlaceholders, invokeIpc } from "../../utils";
 import { EmulatorConfigMeta, EShopTitleMeta, LocalShaderCacheKeys, LS_KEYS, RyusakGameNames, RyusakShaderVariant, RyusakShaderVariants } from "../../../types";
-import { kindOf, supportsShaderSharing } from "../../../emulators";
+import { EMULATOR_LABELS, kindOf, supportsShaderSharing } from "../../../emulators";
 
 const coverRepositoryUrl = "https://ryusak-shader-backend.azurewebsites.net/covers";
 const titleIdPattern = /^[0-9A-F]{16}$/;
@@ -276,9 +276,14 @@ const ShaderListComponent = () => {
   // The same choice the game's page makes: the version of the game's own cache on this computer, otherwise the version
   // the user's Ryubing writes now.
   const yourCacheKey = (game: ListedGame) => localCacheKeys.byTitle[game.id] || localCacheKeys.newest;
+  // The shared caches are Ryubing caches. Other emulators, such as Eden, build their own, so RyuSAK downloads none of
+  // these for them and the list marks nothing.
+  const emulator = selectedConfig ? kindOf(selectedConfig) : "ryujinx";
+  const getsSharedShaders = supportsShaderSharing(emulator);
   // The cache the game's Download button gets: the one for that version, or the game's main cache when there's none.
   // None when the game has neither, which is when the button is turned off.
   const cacheYouGet = (game: ListedGame) => {
+    if (!getsSharedShaders) return null;
     const key = yourCacheKey(game);
     return (key ? game.caches.find(cache => cache.key === key) : undefined) || game.caches.find(cache => cache.isDefault) || null;
   };
@@ -308,12 +313,16 @@ const ShaderListComponent = () => {
               {totals.lastShare && <> &middot; {fillPlaceholders(t("shaderListLastShare"), { date: formatDate(totals.lastShare) })}</>}
               <br />
               {
-                yourVersion
-                  ? <Typography component="span" variant="body2" color="primary" sx={{ fontWeight: 700 }}>{fillPlaceholders(t("shaderListYourVersion"), { version: yourVersion })}</Typography>
-                  : <i>{t("shaderListYourVersionUnknown")}</i>
+                getsSharedShaders && (<>
+                  {
+                    yourVersion
+                      ? <Typography component="span" variant="body2" color="primary" sx={{ fontWeight: 700 }}>{fillPlaceholders(t("shaderListYourVersion"), { version: yourVersion })}</Typography>
+                      : <i>{t("shaderListYourVersionUnknown")}</i>
+                  }
+                  <br />
+                </>)
               }
-              <br />
-              {t("shaderListIntro")}
+              {getsSharedShaders ? t("shaderListIntro") : fillPlaceholders(t("shaderListIntroOtherEmulator"), { emulator: EMULATOR_LABELS[emulator] })}
             </Typography>
           )
         }

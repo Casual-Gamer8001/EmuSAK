@@ -156,6 +156,7 @@
   "SHADER_EXPORT_FAIL": "RyuSAK n'a pas pu préparer vos shaders pour le partage.",
   "shaderList": "Shaders partagés",
   "shaderListIntro": "Tous les jeux pour lesquels la communauté RyuSAK a partagé des shaders. Chaque cache indique son nombre de shaders et sa version de cache. Le cache mis en évidence est celui que RyuSAK télécharge pour vous ; il correspond à la version de cache de votre Ryubing dès qu'un cache existe pour elle. Si aucun cache n'est mis en évidence, RyuSAK n'en a encore aucun à télécharger pour vous.",
+  "shaderListIntroOtherEmulator": "Tous les jeux pour lesquels la communauté RyuSAK a partagé des shaders, avec le nombre de shaders et la version de chaque cache. Ces caches ne fonctionnent qu'avec Ryujinx et Ryubing : RyuSAK ne les télécharge donc pas pour {emulator}, qui crée son propre cache de shaders pendant que vous jouez.",
   "shaderListSummary": "{games} jeux, {caches} caches",
   "shaderListLastShare": "Dernier partage : {date}",
   "shaderListSearch": "Rechercher par jeu ou ID de titre",

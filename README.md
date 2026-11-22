@@ -72,7 +72,7 @@ Download `RyuSAK-1.7.3-arm64.dmg` on an Apple Silicon (M1 or newer) Mac.
 * Manage Eden libraries next to Ryujinx/Ryubing, using the emulator tabs at the top
 * List your game library
 * Download, share, and merge shader caches through the community backend
-* Browse every game the community has shared shaders for, with each cache's shader count and cache version, from the **Shared shaders** button at the top. The cache RyuSAK would download for you is highlighted: the one for your Ryubing's cache version whenever there is one
+* Browse every game the community has shared shaders for, with each cache's shader count and cache version, from the **Shared shaders** button at the top. The cache RyuSAK would download for you is highlighted: the one for your Ryubing's cache version whenever there is one. With Eden nothing is highlighted, since the shared caches only work in Ryujinx and Ryubing
 * Build a game's shaders from your own game files, so Ryubing compiles far fewer shaders while you play
 * Use shader cache variant metadata when different Ryujinx/Ryubing cache formats are available
 * Set custom game titles and covers
