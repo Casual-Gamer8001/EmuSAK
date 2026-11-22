@@ -27,7 +27,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { useNavigate } from "react-router-dom";
 import useStore from "../../actions/state";
-import useTranslation from "../../i18n/I18nService";
+import useTranslation, { appLocale } from "../../i18n/I18nService";
 import { fillPlaceholders, invokeIpc } from "../../utils";
 import { EmulatorConfigMeta, EShopTitleMeta, LocalShaderCacheKeys, LS_KEYS, RyusakGameNames, RyusakShaderVariant, RyusakShaderVariants } from "../../../types";
 import { EMULATOR_LABELS, kindOf, supportsShaderSharing } from "../../../emulators";
@@ -154,9 +154,16 @@ const sorters: Record<SortOrder, (left: ListedGame, right: ListedGame) => number
   recent: (left, right) => (right.updatedAt || "").localeCompare(left.updatedAt || "") || byName(left, right)
 };
 
-const formatDate = (iso: string | null) => iso
-  ? new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
-  : "";
+const dateFormat: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", day: "numeric" };
+const formatDate = (iso: string | null) => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  try {
+    return date.toLocaleDateString(appLocale(), dateFormat);
+  } catch {
+    return date.toLocaleDateString("en", dateFormat);
+  }
+};
 
 const ShaderListComponent = () => {
   const { t } = useTranslation();
