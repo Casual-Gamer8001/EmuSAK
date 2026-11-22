@@ -155,7 +155,7 @@
   "SHADER_BUILDER_FAILED": "シェーダーの作成に失敗しました: {message}",
   "SHADER_EXPORT_FAIL": "共有用のシェーダーを準備できませんでした。",
   "shaderList": "共有シェーダー",
-  "shaderListIntro": "RyuSAKコミュニティがシェーダーを共有したすべてのゲームです。各キャッシュにはシェーダー数とキャッシュバージョンが表示され、強調表示されたキャッシュがデフォルトです。RyuSAKは、お使いのRyubingのキャッシュバージョンに合うキャッシュをダウンロードし、合うものがなければデフォルトをダウンロードします。",
+  "shaderListIntro": "RyuSAKコミュニティがシェーダーを共有したすべてのゲームです。各キャッシュにはシェーダー数とキャッシュバージョンが表示されます。強調表示されたキャッシュは、お使いのRyubingのキャッシュバージョンに一致します。色付きの枠線のキャッシュはゲームのデフォルトで、お使いのバージョンのキャッシュがない場合にRyuSAKがダウンロードします。",
   "shaderListSummary": "{games} ゲーム、{caches} キャッシュ",
   "shaderListLastShare": "最終共有: {date}",
   "shaderListSearch": "ゲーム名またはタイトルIDで検索",
@@ -174,5 +174,8 @@
   "shaderListUnknownTitle": "不明なタイトル",
   "shaderListNoMatch": "検索に一致するゲームはありません。",
   "shaderListUnavailable": "シェーダーリストを読み込めませんでした。接続を確認してから更新してください。",
-  "shaderListCacheTooltip": "{count} シェーダー、キャッシュバージョン {version}"
+  "shaderListCacheTooltip": "{count} シェーダー、キャッシュバージョン {version}",
+  "shaderListYourVersion": "お使いのRyubingのキャッシュバージョン: {version}",
+  "shaderListYourVersionUnknown": "お使いのRyubingのキャッシュバージョンがまだ見つかりません。Ryubingでゲームを一度起動してから、このページを更新してください。",
+  "shaderListYourVersionChip": "お使いのバージョン"
 }

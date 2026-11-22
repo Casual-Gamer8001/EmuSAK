@@ -155,7 +155,7 @@
   "SHADER_BUILDER_FAILED": "Не удалось создать шейдеры: {message}",
   "SHADER_EXPORT_FAIL": "RyuSAK не удалось подготовить ваши шейдеры к отправке.",
   "shaderList": "Шейдеры сообщества",
-  "shaderListIntro": "Все игры, для которых сообщество RyuSAK поделилось шейдерами. Для каждого кэша показано количество шейдеров и версия кэша, а выделенный кэш используется по умолчанию. RyuSAK скачивает кэш, который совпадает с версией кэша вашего Ryubing, или кэш по умолчанию, если совпадений нет.",
+  "shaderListIntro": "Все игры, для которых сообщество RyuSAK поделилось шейдерами. Для каждого кэша показано количество шейдеров и версия кэша. Выделенный кэш совпадает с версией кэша вашего Ryubing. Кэш с цветной рамкой — кэш игры по умолчанию: RyuSAK скачивает его, если для вашей версии кэша нет.",
   "shaderListSummary": "Игр: {games}, кэшей: {caches}",
   "shaderListLastShare": "Последняя публикация: {date}",
   "shaderListSearch": "Поиск по названию или Title ID",
@@ -174,5 +174,8 @@
   "shaderListUnknownTitle": "Неизвестная игра",
   "shaderListNoMatch": "Нет игр, подходящих под ваш запрос.",
   "shaderListUnavailable": "RyuSAK не удалось загрузить список шейдеров. Проверьте подключение и обновите.",
-  "shaderListCacheTooltip": "Шейдеров: {count}, версия кэша {version}"
+  "shaderListCacheTooltip": "Шейдеров: {count}, версия кэша {version}",
+  "shaderListYourVersion": "Версия кэша вашего Ryubing: {version}",
+  "shaderListYourVersionUnknown": "RyuSAK пока не нашёл версию кэша вашего Ryubing. Запустите любую игру в Ryubing один раз, затем обновите эту страницу.",
+  "shaderListYourVersionChip": "Ваша версия"
 }

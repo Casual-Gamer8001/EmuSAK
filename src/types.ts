@@ -50,6 +50,12 @@ export type RyusakGameNames = {
   [titleId: string]: string;
 };
 
+// The shader cache version of each game on this computer, by title ID, and the newest of them.
+export type LocalShaderCacheKeys = {
+  newest: string | null;
+  byTitle: { [titleId: string]: string };
+};
+
 export type EmulatorKind = "ryujinx" | "eden";
 
 export type EmulatorConfigMeta = {

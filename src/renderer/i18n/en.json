@@ -155,7 +155,7 @@
   "SHADER_BUILDER_FAILED": "Building shaders failed: {message}",
   "SHADER_EXPORT_FAIL": "RyuSAK could not prepare your shaders for sharing.",
   "shaderList": "Shared shaders",
-  "shaderListIntro": "Every game the RyuSAK community has shared shaders for. Each cache shows how many shaders it has and its cache version, and the highlighted cache is the default. RyuSAK downloads the cache that matches your Ryubing's cache version, or the default if none matches.",
+  "shaderListIntro": "Every game the RyuSAK community has shared shaders for. Each cache shows how many shaders it has and its cache version. The highlighted cache matches your Ryubing's cache version. The one with a colored outline is the game's default, which RyuSAK downloads when there's no cache for your version.",
   "shaderListSummary": "{games} games, {caches} caches",
   "shaderListLastShare": "Last share: {date}",
   "shaderListSearch": "Search by game or title ID",
@@ -174,5 +174,8 @@
   "shaderListUnknownTitle": "Unknown title",
   "shaderListNoMatch": "No games match your search.",
   "shaderListUnavailable": "RyuSAK couldn't load the shader list. Check your connection, then refresh.",
-  "shaderListCacheTooltip": "{count} shaders, cache version {version}"
+  "shaderListCacheTooltip": "{count} shaders, cache version {version}",
+  "shaderListYourVersion": "Your Ryubing cache version: {version}",
+  "shaderListYourVersionUnknown": "RyuSAK hasn't found your Ryubing cache version yet. Start a game in Ryubing once, then refresh this page.",
+  "shaderListYourVersionChip": "Your version"
 }

@@ -6,8 +6,10 @@ import { app, BrowserWindow } from "electron";
 import EShopMetaService from "../services/EShopMetaService";
 import { Buffer } from "buffer";
 import FormData from "form-data";
-import { MirrorUploadResponse } from "../../types";
+import { MirrorUploadResponse, EmulatorKind, LocalShaderCacheKeys } from "../../types";
 import { exportShadersForSharing } from "./shaderBuilder";
+import { scanGames } from "../emulatorPaths";
+import { normalizeKind, supportsShaderSharing } from "../../emulators";
 
 export type countShadersProps = [string, string, number];
 
@@ -43,17 +45,30 @@ export const countShaders = async (...args: countShadersProps): Promise<number> 
   return Math.max((stat.size - 32) / 8, 0);
 };
 
+// Reads only the start of a file, which is all the cache headers need.
+const readFileStart = async (filePath: string, length: number): Promise<Buffer | null> => {
+  let handle: number;
+  try {
+    handle = await fs.open(filePath, "r");
+    const buffer = Buffer.alloc(length);
+    const { bytesRead } = await fs.read(handle, buffer, 0, length, 0);
+    return bytesRead === length ? buffer : null;
+  } catch {
+    return null;
+  } finally {
+    if (handle !== undefined) await fs.close(handle).catch((): void => undefined);
+  }
+};
+
 export const getShaderCacheKey = async (titleId: string, dataPath: string): Promise<string> => {
   const shaderCacheDir = path.resolve(dataPath, "games", titleId.toLowerCase(), "cache", "shader");
-  const guestTocFile = path.resolve(shaderCacheDir, "guest.toc");
-  const sharedTocFile = path.resolve(shaderCacheDir, "shared.toc");
+  const guestToc = await readFileStart(path.resolve(shaderCacheDir, "guest.toc"), 8);
+  const sharedToc = await readFileStart(path.resolve(shaderCacheDir, "shared.toc"), 12);
 
-  if (!await fs.pathExists(guestTocFile) || !await fs.pathExists(sharedTocFile)) {
+  if (!guestToc || !sharedToc) {
     return null;
   }
 
-  const guestToc = await fs.readFile(guestTocFile);
-  const sharedToc = await fs.readFile(sharedTocFile);
   const guestMagic = guestToc.readUInt32LE(0);
   const sharedMagic = sharedToc.readUInt32LE(0);
 
@@ -66,6 +81,34 @@ export const getShaderCacheKey = async (titleId: string, dataPath: string): Prom
   const sharedCodeGenVersion = sharedToc.readUInt32LE(8);
 
   return `guest-${guestVersionPacked}_shared-${sharedFormatVersionPacked}_codegen-${sharedCodeGenVersion}`;
+};
+
+const codeGenVersionOf = (cacheKey: string) => Number(/codegen-(\d+)$/.exec(cacheKey)?.[1] ?? -1);
+
+// The cache version of each game's shader cache in a Ryubing data folder, and the newest of them, which is the version
+// that folder's emulator wrote most recently: the one its user is on now.
+export const getShaderCacheKeys = async (dataPath: string, emulator?: EmulatorKind): Promise<LocalShaderCacheKeys> => {
+  const byTitle: LocalShaderCacheKeys["byTitle"] = {};
+  if (!dataPath || !supportsShaderSharing(normalizeKind(emulator))) {
+    return { newest: null, byTitle };
+  }
+
+  const titleIds = (await scanGames("ryujinx", dataPath).catch((): string[] => []))
+    .filter(titleId => /^[0-9a-f]{16}$/i.test(titleId));
+  const keys = await Promise.all(titleIds.map(titleId => getShaderCacheKey(titleId, dataPath).catch((): string => null)));
+  const gamesPerKey = new Map<string, number>();
+
+  titleIds.forEach((titleId, index) => {
+    const key = keys[index];
+    if (!key) return;
+    byTitle[titleId.toUpperCase()] = key;
+    gamesPerKey.set(key, (gamesPerKey.get(key) || 0) + 1);
+  });
+
+  const newest = Array.from(gamesPerKey.entries())
+    .sort(([leftKey, leftGames], [rightKey, rightGames]) => codeGenVersionOf(rightKey) - codeGenVersionOf(leftKey) || rightGames - leftGames)[0]?.[0] ?? null;
+
+  return { newest, byTitle };
 };
 
 export const installShaders = async (mainWindow: BrowserWindow, ...args: installShadersProps): Promise<boolean> => {

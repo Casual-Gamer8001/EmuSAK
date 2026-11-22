@@ -28,11 +28,15 @@ import { useNavigate } from "react-router-dom";
 import useStore from "../../actions/state";
 import useTranslation from "../../i18n/I18nService";
 import { fillPlaceholders, invokeIpc } from "../../utils";
-import { EmulatorConfigMeta, EShopTitleMeta, LS_KEYS, RyusakGameNames, RyusakShaderVariant, RyusakShaderVariants } from "../../../types";
-import { kindOf } from "../../../emulators";
+import { EmulatorConfigMeta, EShopTitleMeta, LocalShaderCacheKeys, LS_KEYS, RyusakGameNames, RyusakShaderVariant, RyusakShaderVariants } from "../../../types";
+import { kindOf, supportsShaderSharing } from "../../../emulators";
 
 const coverRepositoryUrl = "https://ryusak-shader-backend.azurewebsites.net/covers";
 const titleIdPattern = /^[0-9A-F]{16}$/;
+const noLocalCacheKeys: LocalShaderCacheKeys = { newest: null, byTitle: {} };
+
+// "guest-65537_shared-65538_codegen-7354" is shown as 7354, the part that changes between Ryubing versions.
+const versionOfCacheKey = (cacheKey: string) => /codegen-(\d+)$/.exec(cacheKey)?.[1] ?? cacheKey;
 
 type SortOrder = "name" | "shaders" | "recent";
 
@@ -164,6 +168,8 @@ const ShaderListComponent = () => {
   const [metas, setMetas] = useState<Record<string, EShopTitleMeta>>({});
   const [serverNames, setServerNames] = useState<RyusakGameNames>({});
   const [libraryIds, setLibraryIds] = useState<Set<string>>(new Set());
+  const [localCacheKeys, setLocalCacheKeys] = useState<LocalShaderCacheKeys>(noLocalCacheKeys);
+  const [libraryScan, setLibraryScan] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortOrder, setSortOrder] = useState<SortOrder>("name");
@@ -198,24 +204,37 @@ const ShaderListComponent = () => {
   }, [titleIds]);
 
   // Games in the selected configuration open their own page, where the shaders can be downloaded.
+  // Their shader caches also tell which cache version the user's Ryubing writes, which the list highlights.
   useEffect(() => {
     if (!selectedConfig) {
       return;
     }
 
+    const emulator = kindOf(selectedConfig);
     const scanLibrary = async () => {
       try {
-        const ids = await invokeIpc("scan-games", selectedConfig.path, kindOf(selectedConfig));
+        const ids = await invokeIpc("scan-games", selectedConfig.path, emulator);
         setLibraryIds(new Set((ids || []).map(id => id.toUpperCase())));
       } catch {
         setLibraryIds(new Set());
       }
     };
+    const readLocalCacheKeys = async () => {
+      try {
+        setLocalCacheKeys(supportsShaderSharing(emulator)
+          ? await invokeIpc("get-shader-cache-keys", selectedConfig.path, emulator)
+          : noLocalCacheKeys);
+      } catch {
+        setLocalCacheKeys(noLocalCacheKeys);
+      }
+    };
     scanLibrary();
-  }, [selectedConfig]);
+    readLocalCacheKeys();
+  }, [selectedConfig, libraryScan]);
 
   const refresh = async () => {
     setIsLoading(true);
+    setLibraryScan(scan => scan + 1);
     try {
       await refreshShaderIndexAction();
     } finally {
@@ -253,6 +272,11 @@ const ShaderListComponent = () => {
     }
   };
 
+  // The same choice the game's page makes: the version of the game's own cache on this computer, otherwise the version
+  // the user's Ryubing writes now.
+  const yourCacheKey = (game: ListedGame) => localCacheKeys.byTitle[game.id] || localCacheKeys.newest;
+  const yourVersion = localCacheKeys.newest ? versionOfCacheKey(localCacheKeys.newest) : null;
+
   const hasList = titleIds.length > 0;
 
   return (
@@ -275,6 +299,12 @@ const ShaderListComponent = () => {
             <Typography variant="body2" color="text.secondary">
               <b>{fillPlaceholders(t("shaderListSummary"), { games: totals.games.toLocaleString(), caches: totals.caches.toLocaleString() })}</b>
               {totals.lastShare && <> &middot; {fillPlaceholders(t("shaderListLastShare"), { date: formatDate(totals.lastShare) })}</>}
+              <br />
+              {
+                yourVersion
+                  ? <Typography component="span" variant="body2" color="primary" sx={{ fontWeight: 700 }}>{fillPlaceholders(t("shaderListYourVersion"), { version: yourVersion })}</Typography>
+                  : <i>{t("shaderListYourVersionUnknown")}</i>
+              }
               <br />
               {t("shaderListIntro")}
             </Typography>
@@ -338,6 +368,7 @@ const ShaderListComponent = () => {
                       {
                         visibleGames.map(game => {
                           const inLibrary = Boolean(selectedConfig) && libraryIds.has(game.id);
+                          const yourKey = yourCacheKey(game) || null;
                           return (
                             <TableRow
                               key={game.id}
@@ -381,16 +412,18 @@ const ShaderListComponent = () => {
                                 <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
                                   {
                                     game.caches.map(cache => {
+                                      const isYours = yourKey !== null && cache.key === yourKey;
                                       const versionLabel = cache.version ?? t("shaderListLegacy");
                                       const details = cache.version
                                         ? fillPlaceholders(t("shaderListCacheTooltip"), { count: cache.count.toLocaleString(), version: cache.version })
                                         : t("shaderListLegacyHint");
+                                      const tags = [isYours && t("shaderListYourVersionChip"), cache.isDefault && t("shaderListDefault")].filter(Boolean);
                                       return (
-                                        <Tooltip key={cache.key} title={cache.isDefault ? `${details} (${t("shaderListDefault")})` : details}>
+                                        <Tooltip key={cache.key} title={tags.length > 0 ? `${details} (${tags.join(", ")})` : details}>
                                           <Chip
                                             size="small"
-                                            color={cache.isDefault ? "primary" : "default"}
-                                            variant={cache.isDefault ? "filled" : "outlined"}
+                                            color={isYours || cache.isDefault ? "primary" : "default"}
+                                            variant={isYours ? "filled" : "outlined"}
                                             label={`${cache.count.toLocaleString()} · ${versionLabel}`}
                                             sx={{ fontStyle: cache.version ? "normal" : "italic" }}
                                           />
