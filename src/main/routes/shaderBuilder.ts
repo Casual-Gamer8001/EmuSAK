@@ -70,7 +70,7 @@ export const runShaderBuilder = async (mainWindow: BrowserWindow, ...args: runSh
   const builder = await findShaderBuilder();
 
   if (!builder) {
-    return { ok: false, code: "BUILDER_MISSING", message: "The shader builder is missing from this copy of RyuSAK." };
+    return { ok: false, code: "BUILDER_MISSING", message: "The shader builder is missing from this copy of EmuSAK." };
   }
 
   if (process.platform !== "win32") {
@@ -79,7 +79,7 @@ export const runShaderBuilder = async (mainWindow: BrowserWindow, ...args: runSh
 
   const key = jobKey || `${command}-${titleId}`;
   if (runningJobs.has(key)) {
-    return { ok: false, code: "BUSY", message: "RyuSAK is already working on this game's shaders." };
+    return { ok: false, code: "BUSY", message: "EmuSAK is already working on this game's shaders." };
   }
 
   return new Promise<ShaderBuilderOutcome>((resolve) => {

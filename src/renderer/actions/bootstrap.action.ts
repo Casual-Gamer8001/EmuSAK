@@ -82,7 +82,7 @@ const createBootstrapSlice = (set: SetState<IBootstrap>, get: GetState<IDownload
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error("Failed to initialize RyuSAK.", error);
+      console.error("Failed to initialize EmuSAK.", error);
       return set({
         isAppInitialized: false,
         bootstrapError: message

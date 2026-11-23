@@ -1,8 +1,8 @@
 {
     "name": "RyuSAK",
-    "productName": "RyuSAK",
+    "productName": "EmuSAK",
     "version": "1.8.0",
-    "description": "RyuSAK",
+    "description": "EmuSAK (formerly RyuSAK)",
     "repository": "https://github.com/Casual-Gamer8001/RyuSAK",
     "main": ".webpack/main",
     "scripts": {

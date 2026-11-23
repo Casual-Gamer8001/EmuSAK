@@ -1,3 +1,4 @@
+import "./main/settingsFolder";
 import { app, BrowserWindow, shell, session, autoUpdater, ipcMain, screen } from "electron";
 import isDev from "electron-is-dev";
 import makeIpcRoutes from "./main/routes/index";
@@ -35,8 +36,8 @@ function readFile(path: string) : string {
 }
 
 const appUpdater = new AppUpdater(hasPortableFile, cacheDir);
-// While the update helper is replacing RyuSAK's files, another copy of RyuSAK would lock them, so it closes
-// right away. The helper shows its own progress window and reopens RyuSAK when it's done.
+// While the update helper is replacing EmuSAK's files, another copy of EmuSAK would lock them, so it closes
+// right away. The helper shows its own progress window and reopens EmuSAK when it's done.
 const updateInProgress = appUpdater.isUpdateInProgress();
 
 ipcMain.handle("check-status", () => updateDownloaded);

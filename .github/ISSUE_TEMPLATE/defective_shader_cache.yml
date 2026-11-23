@@ -1,12 +1,12 @@
 name: Defective shader cache report
-description: Report that a shader cache downloaded from RyuSAK is broken or unhelpful for a specific game
+description: Report that a shader cache downloaded from EmuSAK is broken or unhelpful for a specific game
 title: "[Shader cache] "
 labels: ["shader-cache"]
 body:
   - type: markdown
     attributes:
       value: |
-        Use this to report a **shader cache** (downloaded through RyuSAK) that is broken or does not help a specific game.
+        Use this to report a **shader cache** (downloaded through EmuSAK) that is broken or does not help a specific game.
 
         Every report is verifiable: given the **Title ID** below, a maintainer runs `shader-doctor inspect <titleId>` against the backend, which deterministically checks the published cache (corrupt, incomplete, wrong shader count, or an outdated shader codegen).
   - type: input
@@ -20,7 +20,7 @@ body:
     id: title-id
     attributes:
       label: Title ID
-      description: The game's 16-character hex ID. RyuSAK shows it on the game page, and it is the game's folder name in your emulator's games directory (for example 0100000000010000).
+      description: The game's 16-character hex ID. EmuSAK shows it on the game page, and it is the game's folder name in your emulator's games directory (for example 0100000000010000).
       placeholder: "0100000000010000"
     validations:
       required: true
@@ -57,7 +57,7 @@ body:
   - type: input
     id: ryusak-version
     attributes:
-      label: RyuSAK version
+      label: EmuSAK version
       placeholder: "1.7.2"
     validations:
       required: true
@@ -73,7 +73,7 @@ body:
     attributes:
       label: Before submitting
       options:
-        - label: I downloaded this shader cache for this game through RyuSAK
+        - label: I downloaded this shader cache for this game through EmuSAK
           required: true
         - label: I searched existing issues and did not find a duplicate report for this Title ID
           required: true

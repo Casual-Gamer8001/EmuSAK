@@ -291,7 +291,7 @@ static class Program
             ["builtPrograms"] = builtPresent,
             ["backups"] = backups.Count,
             ["ryubingRunning"] = Backups.EmulatorRunning(),
-        }, $"{cache.Programs.Count} programs in the cache, {builtPresent} of them added by RyuSAK; {backups.Count} backups.");
+        }, $"{cache.Programs.Count} programs in the cache, {builtPresent} of them added by EmuSAK; {backups.Count} backups.");
         return 0;
     }
 
@@ -324,10 +324,10 @@ static class Program
             result["programsFound"] = context.Finder.Programs.Count;
             if (write)
             {
-                throw new BuilderException("LAUNCH_FIRST", "Start the game in Ryubing once (until the title screen), close it, then try again. RyuSAK learns the game's graphics settings from that first run.");
+                throw new BuilderException("LAUNCH_FIRST", "Start the game in Ryubing once (until the title screen), close it, then try again. EmuSAK learns the game's graphics settings from that first run.");
             }
 
-            Output.Result(result, $"Found {context.Finder.Programs.Count} shader programs. Start the game once in Ryubing so RyuSAK can learn its settings.");
+            Output.Result(result, $"Found {context.Finder.Programs.Count} shader programs. Start the game once in Ryubing so EmuSAK can learn its settings.");
             return 0;
         }
 
@@ -357,7 +357,7 @@ static class Program
         if (plan.Programs.Count == 0)
         {
             result["added"] = 0;
-            Output.Result(result, "Nothing to add: the cache already has every shader RyuSAK can build for this game.");
+            Output.Result(result, "Nothing to add: the cache already has every shader EmuSAK can build for this game.");
             return 0;
         }
 
@@ -367,7 +367,7 @@ static class Program
         }
 
         Output.Progress("write", 0, plan.Programs.Count, "Backing up the current shader cache");
-        string backup = Backups.Create(context.DataDir, context.TitleId, cache.Programs.Count, "before adding RyuSAK shaders");
+        string backup = Backups.Create(context.DataDir, context.TitleId, cache.Programs.Count, "before adding EmuSAK shaders");
         int written = Backups.WriteThroughStaging(context.DataDir, context.TitleId, plan.Programs.Select(p => p.Entry).ToList(),
             (done, total) => Output.Progress("write", done, total, "Adding shaders to the cache"));
 
@@ -393,8 +393,8 @@ static class Program
             ["kept"] = kept,
             ["hostCacheReset"] = hostReset,
         }, removed == 0
-            ? "None of the shaders RyuSAK added are in the cache any more."
-            : $"Removed {removed} shader programs RyuSAK added and kept {kept}." + (hostReset ? " Ryubing will recompile the kept ones once, the next time the game starts." : ""));
+            ? "None of the shaders EmuSAK added are in the cache any more."
+            : $"Removed {removed} shader programs EmuSAK added and kept {kept}." + (hostReset ? " Ryubing will recompile the kept ones once, the next time the game starts." : ""));
         return 0;
     }
 
@@ -407,7 +407,7 @@ static class Program
         {
             ["out"] = outputDir,
             ["programs"] = programs,
-        }, $"Wrote {programs} shader programs (without the ones RyuSAK added) to {outputDir}.");
+        }, $"Wrote {programs} shader programs (without the ones EmuSAK added) to {outputDir}.");
         return 0;
     }
 

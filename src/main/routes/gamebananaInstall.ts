@@ -21,7 +21,7 @@ const sanitizePathSegment = (value: string) => Array.from(value)
   .join("")
   .trim() || "GameBanana Mod";
 
-const manualInstallGuidance = "This mod may still be compatible with the game, but RyuSAK could not auto-install it safely. Please download it from GameBanana and follow the mod author's manual install instructions.";
+const manualInstallGuidance = "This mod may still be compatible with the game, but EmuSAK could not auto-install it safely. Please download it from GameBanana and follow the mod author's manual install instructions.";
 
 const walkFiles = async (dir: string): Promise<string[]> => {
   const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -167,7 +167,7 @@ const installRecognizedModLayout = async (extractDir: string, titleId: string, t
     const tiedCandidates = candidates.filter(candidate => candidateScore(candidate) === candidateScore(bestCandidate));
     if (tiedCandidates.length > 1) {
       const names = tiedCandidates.map(candidate => candidate.sourceRootParts.join("/") || "(archive root)").slice(0, 5).join(", ");
-      throw new Error(`${manualInstallGuidance} RyuSAK found multiple possible mod folders and could not safely choose one: ${names}.`);
+      throw new Error(`${manualInstallGuidance} EmuSAK found multiple possible mod folders and could not safely choose one: ${names}.`);
     }
 
     const destination = path.join(targetDir, bestCandidate.destinationName);
@@ -180,7 +180,7 @@ const installRecognizedModLayout = async (extractDir: string, titleId: string, t
   }
 
   const summary = await summarizeExtractedLayout(extractDir, files);
-  throw new Error(`${manualInstallGuidance} RyuSAK auto-install currently supports ZIP files containing romfs, exefs, or pchtxt layouts. ${summary}`);
+  throw new Error(`${manualInstallGuidance} EmuSAK auto-install currently supports ZIP files containing romfs, exefs, or pchtxt layouts. ${summary}`);
 };
 
 export const getGameBananaModFiles = async (...args: getGameBananaModFilesProps): Promise<GameBananaFile[]> => {
@@ -232,9 +232,9 @@ export const installGameBananaMod = async (mainWindow: BrowserWindow, ...args: i
 
     if (extension !== ".zip") {
       const archiveNote = [".7z", ".rar"].includes(extension)
-        ? " This looks like a compressed archive type that RyuSAK does not extract yet."
+        ? " This looks like a compressed archive type that EmuSAK does not extract yet."
         : "";
-      throw new Error(`${manualInstallGuidance} RyuSAK can currently auto-install GameBanana .zip archives and direct .pchtxt patch files only. Selected file: ${file.name}.${archiveNote}`);
+      throw new Error(`${manualInstallGuidance} EmuSAK can currently auto-install GameBanana .zip archives and direct .pchtxt patch files only. Selected file: ${file.name}.${archiveNote}`);
     }
 
     const extractDir = path.join(tempDir, "extracted");

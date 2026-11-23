@@ -1,15 +1,17 @@
-// RyuSAK Windows update helper (C# 5, .NET Framework 4). Built by scripts/build-update-helper.js.
+// EmuSAK (formerly RyuSAK) Windows update helper (C# 5, .NET Framework 4). Built by scripts/build-update-helper.js.
 //
-// RyuSAK hands updates over the way MDPro4's updater does: the app downloads and verifies the installer,
+// EmuSAK hands updates over the way MDPro4's updater does: the app downloads and verifies the installer,
 // copies this helper into the update's staging folder, writes a job file, starts the helper and quits.
 // From then on the helper owns the install:
-//   1. one helper per install (a named mutex, plus a lock file RyuSAK checks before it opens),
-//   2. wait a bounded time for every RyuSAK process from this install to exit, or stop with no changes,
+//   1. one helper per install (a named mutex, plus a lock file EmuSAK checks before it opens),
+//   2. wait a bounded time for every EmuSAK process from this install to exit, or stop with no changes,
 //   3. hash the installer bytes it is about to run and compare them with the job,
 //   4. back up the install, run Inno Setup silently with its own log, then check the exit code and the
 //      version that got installed,
 //   5. put the backup back if anything fails, and keep it as recovery files if even that fails,
-//   6. record the outcome for RyuSAK to show and reopen RyuSAK.
+//   6. record the outcome for EmuSAK to show and reopen EmuSAK.
+// The program file is still RyuSAK.exe. The job can name other program files to check and reopen, so a later
+// version that installs the program under its new name updates just as well.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -25,8 +27,8 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("RyuSAK Update Helper")]
-[assembly: AssemblyProduct("RyuSAK Update Helper")]
+[assembly: AssemblyTitle("EmuSAK Update Helper")]
+[assembly: AssemblyProduct("EmuSAK Update Helper")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
@@ -154,7 +156,7 @@ namespace RyuSAK.UpdateHelper
 
             if (!headless)
             {
-                MessageBox.Show(message, "RyuSAK Update", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(message, "EmuSAK Update", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }
@@ -170,6 +172,8 @@ namespace RyuSAK.UpdateHelper
         [DataMember(Name = "installerSize")] public long InstallerSize { get; set; }
         [DataMember(Name = "installDir")] public string InstallDir { get; set; }
         [DataMember(Name = "launchExe")] public string LaunchExe { get; set; }
+        // Other program file names in the install directory that a newer version may install instead of LaunchExe.
+        [DataMember(Name = "launchExeCandidates")] public string[] LaunchExeCandidates { get; set; }
         [DataMember(Name = "waitPid")] public int WaitPid { get; set; }
         [DataMember(Name = "currentVersion")] public string CurrentVersion { get; set; }
         [DataMember(Name = "targetVersion")] public string TargetVersion { get; set; }
@@ -256,6 +260,19 @@ namespace RyuSAK.UpdateHelper
             if (Preserve == null)
             {
                 Preserve = new string[0];
+            }
+
+            if (LaunchExeCandidates == null)
+            {
+                LaunchExeCandidates = new string[0];
+            }
+
+            foreach (string name in LaunchExeCandidates)
+            {
+                if (string.IsNullOrEmpty(name) || name.IndexOfAny(new[] { '\\', '/', ':' }) >= 0 || !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException("The update job field 'launchExeCandidates' must only list program file names.");
+                }
             }
 
             if (HandoffTimeoutSeconds <= 0)
@@ -484,6 +501,8 @@ namespace RyuSAK.UpdateHelper
         private readonly UpdateJob _job;
         private readonly string _installRoot;
         private readonly string _stagingRoot;
+        // The program to reopen: the job's LaunchExe, or the program file the new version installed instead.
+        private string _launchExe;
         private readonly List<string> _backedUpFiles = new List<string>();
         private readonly HashSet<string> _backedUpSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _directoriesBefore = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -493,6 +512,7 @@ namespace RyuSAK.UpdateHelper
             _job = job;
             _installRoot = job.InstallDir + "\\";
             _stagingRoot = Path.GetDirectoryName(job.BackupDir).TrimEnd('\\') + "\\";
+            _launchExe = job.LaunchExe;
             ExitCode = ExitCodes.Aborted;
             Outcome = "aborted";
             OutcomeMessage = "The update did not run.";
@@ -520,7 +540,7 @@ namespace RyuSAK.UpdateHelper
 
             try
             {
-                Report(-1, "Waiting for RyuSAK to close...");
+                Report(-1, "Waiting for EmuSAK to close...");
                 WaitForRyuSakToExit();
 
                 Report(-1, "Checking the installer...");
@@ -528,15 +548,15 @@ namespace RyuSAK.UpdateHelper
                 {
                     BackUpInstall();
                     changesStarted = true;
-                    Report(-1, "Installing RyuSAK " + _job.TargetVersion + "...");
+                    Report(-1, "Installing EmuSAK " + _job.TargetVersion + "...");
                     RunInstaller();
                 }
 
                 VerifyInstalledVersion();
                 Log("Update applied successfully.");
-                Finish("success", "RyuSAK " + _job.TargetVersion + " was installed.", ExitCodes.Success);
+                Finish("success", "EmuSAK " + _job.TargetVersion + " was installed.", ExitCodes.Success);
                 relaunch = true;
-                Report(100, "RyuSAK " + _job.TargetVersion + " is installed. Reopening RyuSAK...");
+                Report(100, "EmuSAK " + _job.TargetVersion + " is installed. Reopening EmuSAK...");
                 CleanUpAfterSuccess();
             }
             catch (NoChangesException error)
@@ -548,6 +568,8 @@ namespace RyuSAK.UpdateHelper
             }
             catch (Exception error)
             {
+                // Whatever happened, the previous version is what stays (or comes back), so that is what reopens.
+                _launchExe = _job.LaunchExe;
                 Log("Update failed: " + error.Message);
                 if (!changesStarted)
                 {
@@ -610,11 +632,11 @@ namespace RyuSAK.UpdateHelper
                     {
                         if (!IsFromThisInstall(parent.Id))
                         {
-                            Log("Process " + _job.WaitPid + " is no longer RyuSAK.");
+                            Log("Process " + _job.WaitPid + " is no longer EmuSAK.");
                         }
                         else if (!parent.WaitForExit(MillisecondsUntil(deadline)))
                         {
-                            throw new NoChangesException("RyuSAK did not close within " + timeoutSeconds + " seconds, so the update was cancelled. No files were changed.", true);
+                            throw new NoChangesException("EmuSAK did not close within " + timeoutSeconds + " seconds, so the update was cancelled. No files were changed.", true);
                         }
                     }
                 }
@@ -628,19 +650,19 @@ namespace RyuSAK.UpdateHelper
                 List<int> running = FindRyuSakProcesses();
                 if (running.Count == 0)
                 {
-                    Log("RyuSAK closed after " + (DateTime.UtcNow - started).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " seconds.");
+                    Log("EmuSAK closed after " + (DateTime.UtcNow - started).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " seconds.");
                     return;
                 }
 
                 if (!reported)
                 {
-                    Log("Waiting for RyuSAK processes to close: " + string.Join(", ", running) + ".");
+                    Log("Waiting for EmuSAK processes to close: " + string.Join(", ", running) + ".");
                     reported = true;
                 }
 
                 if (DateTime.UtcNow >= deadline)
                 {
-                    throw new NoChangesException("RyuSAK is still running (process " + string.Join(", ", running) + "), so the update was cancelled. No files were changed.", true);
+                    throw new NoChangesException("EmuSAK is still running (process " + string.Join(", ", running) + "), so the update was cancelled. No files were changed.", true);
                 }
 
                 Thread.Sleep(250);
@@ -721,7 +743,7 @@ namespace RyuSAK.UpdateHelper
 
             if (files.Count > MaxBackupFiles || totalBytes > MaxBackupBytes)
             {
-                throw new NoChangesException("The install folder holds " + files.Count + " files (" + (totalBytes / 1048576) + " MB), more than a RyuSAK install should, so it was not backed up. Please update RyuSAK from GitHub instead. No files were changed.", false);
+                throw new NoChangesException("The install folder holds " + files.Count + " files (" + (totalBytes / 1048576) + " MB), more than an EmuSAK install should, so it was not backed up. Please update EmuSAK from GitHub instead. No files were changed.", false);
             }
 
             if (Directory.Exists(_job.BackupDir))
@@ -745,7 +767,7 @@ namespace RyuSAK.UpdateHelper
                 }, "back up " + relative);
                 _backedUpFiles.Add(relative);
                 _backedUpSet.Add(relative);
-                Report((index + 1) * 100 / files.Count, "Backing up RyuSAK (" + (index + 1) + " of " + files.Count + " files)...");
+                Report((index + 1) * 100 / files.Count, "Backing up EmuSAK (" + (index + 1) + " of " + files.Count + " files)...");
             }
 
             Log("Backed up " + files.Count + " files (" + (totalBytes / 1048576) + " MB) to " + _job.BackupDir);
@@ -900,21 +922,47 @@ namespace RyuSAK.UpdateHelper
             }
         }
 
-        // MDPro4 checks a version marker; for RyuSAK that is the product version of the installed RyuSAK.exe.
+        // MDPro4 checks a version marker; here it is the product version of the installed program. That is the job's
+        // LaunchExe (RyuSAK.exe), or one of the job's other program names if the new version installed that instead.
         private void VerifyInstalledVersion()
         {
-            if (!File.Exists(_job.LaunchExe))
+            List<string> programs = new List<string>();
+            programs.Add(_job.LaunchExe);
+            foreach (string name in _job.LaunchExeCandidates)
+            {
+                programs.Add(Path.Combine(_job.InstallDir, name));
+            }
+
+            string firstFound = null;
+            string firstFoundVersion = null;
+            foreach (string program in programs)
+            {
+                if (!File.Exists(program))
+                {
+                    continue;
+                }
+
+                string installed = FileVersionInfo.GetVersionInfo(program).ProductVersion;
+                if (string.Equals(NormalizeVersion(installed), NormalizeVersion(_job.TargetVersion), StringComparison.OrdinalIgnoreCase))
+                {
+                    _launchExe = program;
+                    Log("Installed version is " + installed + " (" + Path.GetFileName(program) + ").");
+                    return;
+                }
+
+                if (firstFound == null)
+                {
+                    firstFound = program;
+                    firstFoundVersion = installed;
+                }
+            }
+
+            if (firstFound == null)
             {
                 throw new InvalidOperationException("Setup finished but " + _job.LaunchExe + " is missing.");
             }
 
-            string installed = FileVersionInfo.GetVersionInfo(_job.LaunchExe).ProductVersion;
-            if (!string.Equals(NormalizeVersion(installed), NormalizeVersion(_job.TargetVersion), StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException("Setup installed version " + (installed ?? "unknown") + " instead of " + _job.TargetVersion + ".");
-            }
-
-            Log("Installed version is " + installed + ".");
+            throw new InvalidOperationException("Setup installed version " + (firstFoundVersion ?? "unknown") + " instead of " + _job.TargetVersion + ".");
         }
 
         private bool RollBack()
@@ -1038,18 +1086,18 @@ namespace RyuSAK.UpdateHelper
         {
             try
             {
-                ProcessStartInfo info = new ProcessStartInfo(_job.LaunchExe);
+                ProcessStartInfo info = new ProcessStartInfo(_launchExe);
                 info.WorkingDirectory = _job.InstallDir;
                 info.UseShellExecute = false;
                 using (Process.Start(info))
                 {
                 }
 
-                Log("Reopened " + _job.LaunchExe);
+                Log("Reopened " + _launchExe);
             }
             catch (Exception error)
             {
-                Log("Could not reopen RyuSAK: " + error.Message);
+                Log("Could not reopen EmuSAK: " + error.Message);
             }
         }
 
@@ -1316,7 +1364,7 @@ namespace RyuSAK.UpdateHelper
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
             Font = new Font("Segoe UI", 9F);
-            Text = "RyuSAK Update";
+            Text = "EmuSAK Update";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -1335,7 +1383,7 @@ namespace RyuSAK.UpdateHelper
             _heading.UseMnemonic = false;
             _heading.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
             _heading.Location = new Point(18, 16);
-            _heading.Text = "Updating RyuSAK to v" + job.TargetVersion;
+            _heading.Text = "Updating EmuSAK to v" + job.TargetVersion;
 
             // Fixed width so long messages wrap instead of running off the window.
             _status = new Label();
@@ -1461,7 +1509,7 @@ namespace RyuSAK.UpdateHelper
             _progress.Visible = false;
             _status.Height = _progress.Bottom - _status.Top;
             FitStatusToWindow();
-            _heading.Text = _runner.Outcome == "aborted" ? "Update cancelled" : "RyuSAK couldn't be updated";
+            _heading.Text = _runner.Outcome == "aborted" ? "Update cancelled" : "EmuSAK couldn't be updated";
             _status.Text = _runner.RecoveryPath != null
                 ? "The update failed and some files couldn't be restored. The original files are in the backup folder."
                 : _runner.OutcomeMessage;

@@ -161,7 +161,7 @@ static class GameLocator
         List<string> dirs = ReadGameDirs(dataDir);
         if (dirs.Count == 0)
         {
-            throw new BuilderException("NO_GAME_DIRS", "Ryubing has no game folders set up, so RyuSAK can't find this game's files.");
+            throw new BuilderException("NO_GAME_DIRS", "Ryubing has no game folders set up, so EmuSAK can't find this game's files.");
         }
 
         Dictionary<string, IndexEntry> index = LoadIndex(indexPath);

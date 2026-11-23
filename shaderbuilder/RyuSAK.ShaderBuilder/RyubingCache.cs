@@ -416,7 +416,7 @@ sealed class RyubingCache
 
         if (BitConverter.ToUInt32(gtoc, 0) != Magic.Tocg || BitConverter.ToUInt32(gtoc, 4) != GuestVersion)
         {
-            throw new BuilderException("CACHE_FORMAT", "This game's guest shader cache uses a format RyuSAK does not support.");
+            throw new BuilderException("CACHE_FORMAT", "This game's guest shader cache uses a format EmuSAK does not support.");
         }
 
         int guestCount = (gtoc.Length - TocHeaderSize) / GuestTocEntrySize;
@@ -441,7 +441,7 @@ sealed class RyubingCache
 
         if (BitConverter.ToUInt32(toc, 0) != Magic.Tocs || BitConverter.ToUInt32(toc, 4) != SharedFormatVersion)
         {
-            throw new BuilderException("CACHE_FORMAT", "This game's shader cache uses a format RyuSAK does not support. Update RyuSAK or Ryubing.");
+            throw new BuilderException("CACHE_FORMAT", "This game's shader cache uses a format EmuSAK does not support. Update EmuSAK or Ryubing.");
         }
 
         cache.SharedCodeGenVersion = BitConverter.ToUInt32(toc, 8);
@@ -525,7 +525,7 @@ sealed class RyubingCache
         {
             if (guestTocReader.ReadUInt32() != Magic.Tocg || guestTocReader.ReadUInt32() != GuestVersion)
             {
-                throw new BuilderException("CACHE_FORMAT", "This game's guest shader cache uses a format RyuSAK does not support.");
+                throw new BuilderException("CACHE_FORMAT", "This game's guest shader cache uses a format EmuSAK does not support.");
             }
 
             guestTocReader.ReadUInt32();
@@ -547,7 +547,7 @@ sealed class RyubingCache
             BinaryReader sharedReader = new(sharedToc);
             if (sharedReader.ReadUInt32() != Magic.Tocs || sharedReader.ReadUInt32() != SharedFormatVersion)
             {
-                throw new BuilderException("CACHE_FORMAT", "This game's shader cache uses a format RyuSAK does not support. Update RyuSAK or Ryubing.");
+                throw new BuilderException("CACHE_FORMAT", "This game's shader cache uses a format EmuSAK does not support. Update EmuSAK or Ryubing.");
             }
         }
         else

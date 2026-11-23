@@ -39,11 +39,14 @@ const UpdateComponent = ({ state }: { state: "downloading" | "downloaded" }) => 
   const [manualUpdatePromptShown, setManualUpdatePromptShown] = useState(false);
   const [forceManualUpdatePrompt, setForceManualUpdatePrompt] = useState(false);
   const [lastUpdateReported, setLastUpdateReported] = useState(false);
+  // The version an in-app update just installed, if EmuSAK opened right after one.
+  const [justUpdatedTo, setJustUpdatedTo] = useState<string>(null);
   const { t } = useTranslation();
   const hasManualUpdate = manualUpdateOnly
     && currentVersion
     && latestVersion
     && (forceManualUpdatePrompt || semver.lt(currentVersion, latestVersion));
+  const installsUpdatesItself = process.platform === "win32" || (process.platform === "linux" && process.arch === "x64");
 
   const describeProgress = (progress: UpdateProgress) => {
     switch (progress.stage) {
@@ -80,7 +83,7 @@ const UpdateComponent = ({ state }: { state: "downloading" | "downloaded" }) => 
     }
   };
 
-  // The update helper (or the Linux installer) records how the last update went before RyuSAK reopens.
+  // The update helper (or the Linux installer) records how the last update went before EmuSAK reopens.
   const reportLastUpdate = async (status: UpdateStatus) => {
     const fill = (key: "updateSucceeded" | "updateRolledBack" | "updateAborted" | "updateRecoveryNeeded") => t(key)
       .replace("{version}", status.targetVersion || "")
@@ -127,6 +130,9 @@ const UpdateComponent = ({ state }: { state: "downloading" | "downloaded" }) => 
       const status: UpdateStatus = await ipcRenderer.invoke("get-last-update-status").catch((): null => null);
       if (status) {
         await ipcRenderer.invoke("acknowledge-update-status").catch((): null => null);
+        if (status.result === "success" && semver.valid(status.targetVersion)) {
+          setJustUpdatedTo(status.targetVersion);
+        }
         await reportLastUpdate(status);
       }
       setLastUpdateReported(true);
@@ -149,20 +155,11 @@ const UpdateComponent = ({ state }: { state: "downloading" | "downloaded" }) => 
     }
 
     setManualUpdatePromptShown(true);
-    Swal.fire({
-      icon: "info",
-      title: t("updateAvailableTitle"),
-      text: t("updateAvailableManual").replace("{currentVersion}", currentVersion).replace("{latestVersion}", latestVersion),
-      showCancelButton: true,
-      confirmButtonText: t("updateNow"),
-      cancelButtonText: t("updateLater"),
-      allowOutsideClick: false
-    }).then(async ({ isConfirmed }) => {
-      if (!isConfirmed) return;
 
+    const installUpdate = async (firstMessage: string) => {
       Swal.fire({
         title: t("updateInProgressTitle"),
-        html: `<div id="${PROGRESS_ELEMENT_ID}">${escapeHtml(t("updatePreparing"))}</div>`,
+        html: `<div id="${PROGRESS_ELEMENT_ID}">${escapeHtml(firstMessage)}</div>`,
         allowOutsideClick: false,
         allowEscapeKey: false,
         didOpen: () => Swal.showLoading()
@@ -190,8 +187,26 @@ const UpdateComponent = ({ state }: { state: "downloading" | "downloaded" }) => 
       } else if (result.openedReleasePage) {
         Swal.close();
       }
-    });
-  }, [hasManualUpdate, currentVersion, latestVersion, manualUpdatePromptShown, lastUpdateReported]);
+    };
+
+    // Right after an update, a newer release still waiting is installed straight away: the player already asked
+    // for the newest version. That is also how a version that can't install the newest release directly gets there,
+    // through one it can install.
+    if (installsUpdatesItself && justUpdatedTo && semver.eq(justUpdatedTo, currentVersion) && semver.lt(currentVersion, latestVersion)) {
+      installUpdate(t("updateContinuing").replace("{version}", currentVersion).replace("{latestVersion}", latestVersion));
+      return;
+    }
+
+    Swal.fire({
+      icon: "info",
+      title: t("updateAvailableTitle"),
+      text: t("updateAvailableManual").replace("{currentVersion}", currentVersion).replace("{latestVersion}", latestVersion),
+      showCancelButton: true,
+      confirmButtonText: t("updateNow"),
+      cancelButtonText: t("updateLater"),
+      allowOutsideClick: false
+    }).then(({ isConfirmed }) => isConfirmed && installUpdate(t("updatePreparing")));
+  }, [hasManualUpdate, currentVersion, latestVersion, manualUpdatePromptShown, lastUpdateReported, justUpdatedTo]);
 
   if ((process.platform !== "win32" || manualUpdateOnly) && hasManualUpdate) {
     return <Box p={2} pb={0}>
