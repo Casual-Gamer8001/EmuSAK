@@ -165,6 +165,14 @@ const formatDate = (iso: string | null) => {
   }
 };
 
+const formatNumber = (value: number) => {
+  try {
+    return value.toLocaleString(appLocale());
+  } catch {
+    return value.toLocaleString("en");
+  }
+};
+
 const ShaderListComponent = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -316,7 +324,7 @@ const ShaderListComponent = () => {
         {
           hasList && (
             <Typography variant="body2" color="text.secondary">
-              <b>{fillPlaceholders(t("shaderListSummary"), { games: totals.games.toLocaleString(), caches: totals.caches.toLocaleString() })}</b>
+              <b>{fillPlaceholders(t("shaderListSummary"), { games: formatNumber(totals.games), caches: formatNumber(totals.caches) })}</b>
               {totals.lastShare && <> &middot; {fillPlaceholders(t("shaderListLastShare"), { date: formatDate(totals.lastShare) })}</>}
               <br />
               {
@@ -438,7 +446,7 @@ const ShaderListComponent = () => {
                                       const isYours = youGet !== null && cache.key === youGet.key;
                                       const versionLabel = cache.version ?? t("shaderListLegacy");
                                       const details = cache.version
-                                        ? fillPlaceholders(t("shaderListCacheTooltip"), { count: cache.count.toLocaleString(), version: cache.version })
+                                        ? fillPlaceholders(t("shaderListCacheTooltip"), { count: formatNumber(cache.count), version: cache.version })
                                         : t("shaderListLegacyHint");
                                       return (
                                         <Tooltip key={cache.key} title={isYours ? `${details} (${t("shaderListYouGet")})` : details}>
@@ -447,7 +455,7 @@ const ShaderListComponent = () => {
                                             color={isYours ? "primary" : "default"}
                                             variant={isYours ? "filled" : "outlined"}
                                             icon={isYours ? <DownloadIcon /> : undefined}
-                                            label={`${cache.count.toLocaleString()} · ${versionLabel}`}
+                                            label={`${formatNumber(cache.count)} · ${versionLabel}`}
                                             sx={{ fontStyle: cache.version ? "normal" : "italic" }}
                                           />
                                         </Tooltip>
