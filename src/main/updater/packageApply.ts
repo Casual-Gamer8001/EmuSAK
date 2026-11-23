@@ -11,7 +11,8 @@ export interface ApplyZipPackageOptions {
   installDir: string;
   workDir: string;
   targetVersion: string;
-  executableName: string;
+  // The program file the package must contain; the first one found is the one to start afterwards.
+  executableNames: string[];
   versionMarker: string;
   manifestName: string;
   preserve: string[];
@@ -29,6 +30,8 @@ export interface ApplyZipPackageResult {
   recoveryPath?: string;
   written?: number;
   deleted?: number;
+  // The program file the installed package has (one of executableNames).
+  executable?: string;
 }
 
 interface JournalEntry {
@@ -149,18 +152,24 @@ const ensureParentDirs = async (root: string, directory: string, created: string
   }
 };
 
-const findPackageRoot = async (extractDir: string, executableName: string) => {
-  if (await fs.pathExists(path.join(extractDir, executableName))) {
-    return extractDir;
+const findPackageRoot = async (extractDir: string, executableNames: string[]) => {
+  const found = (dir: string) => executableNames.find((name) => fs.existsSync(path.join(dir, name)));
+
+  const atTop = found(extractDir);
+  if (atTop) {
+    return { root: extractDir, executable: atTop };
   }
 
   const entries = await fs.readdir(extractDir, { withFileTypes: true });
-  const match = entries.find((entry) => entry.isDirectory() && fs.existsSync(path.join(extractDir, entry.name, executableName)));
-  if (!match) {
-    throw new Error(`The update package doesn't contain ${executableName}.`);
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index];
+    const executable = entry.isDirectory() ? found(path.join(extractDir, entry.name)) : undefined;
+    if (executable) {
+      return { root: path.join(extractDir, entry.name), executable };
+    }
   }
 
-  return path.join(extractDir, match.name);
+  throw new Error(`The update package doesn't contain ${executableNames.join(" or ")}.`);
 };
 
 const readPackageVersion = async (markerPath: string) => {
@@ -203,7 +212,7 @@ export const applyZipPackage = async (options: ApplyZipPackageOptions): Promise<
     const archive = new AdmZip(options.zipPath);
     (archive.extractAllTo as (targetPath: string, overwrite?: boolean, keepOriginalPermission?: boolean) => void)(extractDir, true, true);
 
-    const packageRoot = await findPackageRoot(extractDir, options.executableName);
+    const { root: packageRoot, executable } = await findPackageRoot(extractDir, options.executableNames);
     const packagedVersion = await readPackageVersion(path.join(packageRoot, ...markerKey.split("/")));
     if (packagedVersion !== options.targetVersion) {
       throw new Error(`The update package contains version ${packagedVersion || "unknown"} instead of ${options.targetVersion}.`);
@@ -291,7 +300,7 @@ export const applyZipPackage = async (options: ApplyZipPackageOptions): Promise<
     await fs.remove(backupDir).catch((error) => log(`Could not remove ${backupDir}: ${errorMessage(error)}`));
     await fs.remove(extractDir).catch((error) => log(`Could not remove ${extractDir}: ${errorMessage(error)}`));
     log(`Installed ${packageKeys.length} files and removed ${deletions.length} old files.`);
-    return { ok: true, changed: true, written: packageKeys.length, deleted: deletions.length };
+    return { ok: true, changed: true, written: packageKeys.length, deleted: deletions.length, executable };
   } catch (error) {
     const message = errorMessage(error);
     log(`Update failed: ${message}`);

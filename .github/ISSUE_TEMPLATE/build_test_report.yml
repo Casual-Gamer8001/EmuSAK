@@ -1,18 +1,18 @@
 name: Build test report
-description: Report whether a RyuSAK build works on your platform (especially macOS or Steam Deck)
+description: Report whether an EmuSAK build works on your platform (especially macOS or Steam Deck)
 title: "[Test report] "
 labels: ["test-report"]
 body:
   - type: markdown
     attributes:
       value: |
-        This community build of RyuSAK is checked automatically in CI, but **real-hardware reports from the community are what confirm a build actually works** — especially on **macOS** and **Steam Deck**, which the maintainers may not be able to test directly.
+        This community build of EmuSAK is checked automatically in CI, but **real-hardware reports from the community are what confirm a build actually works** — especially on **macOS** and **Steam Deck**, which the maintainers may not be able to test directly.
 
         Downloaded a build and tried it? Please tell us how it went. Both good and bad reports are helpful.
   - type: input
     id: version
     attributes:
-      label: RyuSAK version
+      label: EmuSAK version
       description: The release or build number you tested (for example 1.7.2).
       placeholder: "1.7.2"
     validations:

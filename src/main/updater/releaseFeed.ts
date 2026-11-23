@@ -15,11 +15,13 @@ export interface ReleaseInfo {
   assets: ReleaseAsset[];
 }
 
-// The parts of GitHub's "latest release" response the updater reads.
+// The parts of a GitHub release (from the release list, or a single release) the updater reads.
 export interface GithubReleaseJson {
   tag_name?: unknown;
   html_url?: unknown;
   assets?: unknown;
+  draft?: unknown;
+  prerelease?: unknown;
 }
 
 interface GithubAssetJson {
@@ -54,27 +56,31 @@ export const parseRelease = (json: GithubReleaseJson): ReleaseInfo => {
   };
 };
 
+// Release downloads are named RyuSAK-<version>-…, which older versions look for when they update. A later release may
+// name them EmuSAK-<version>-…, so both are accepted.
 export const getPlatformAssetPattern = (platform: string, arch: string): RegExp | null => {
   if (platform === "win32") {
-    return /^RyuSAK-(.+)-Setup\.exe$/i;
+    return /^(?:RyuSAK|EmuSAK)-(.+)-Setup\.exe$/i;
   }
 
   if (platform === "linux" && arch === "x64") {
-    return /^RyuSAK-(.+)-steamdeck-linux-x64\.zip$/i;
+    return /^(?:RyuSAK|EmuSAK)-(.+)-steamdeck-linux-x64\.zip$/i;
   }
 
   return null;
 };
 
 // The asset has to be built for the release it is attached to (MDPro4 checks its version marker the same way).
+const findReleaseAsset = (release: ReleaseInfo, pattern: RegExp) => release.assets.find((item) => {
+  const match = pattern.exec(item.name);
+  return !!match && semver.valid(match[1]) === release.version;
+});
+
 export const selectReleaseAsset = (release: ReleaseInfo, pattern: RegExp) => {
-  const asset = release.assets.find((item) => {
-    const match = pattern.exec(item.name);
-    return !!match && semver.valid(match[1]) === release.version;
-  });
+  const asset = findReleaseAsset(release, pattern);
 
   if (!asset) {
-    throw new Error(`The v${release.version} release does not include a RyuSAK download for this platform.`);
+    throw new Error(`The v${release.version} release does not include an EmuSAK download for this platform.`);
   }
 
   if (!/^https?:\/\//i.test(asset.downloadUrl)) {
@@ -82,6 +88,35 @@ export const selectReleaseAsset = (release: ReleaseInfo, pattern: RegExp) => {
   }
 
   return asset;
+};
+
+// The newest release in GitHub's release list, or the release itself when the feed is a single release (such as a
+// local test feed). The list is read instead of GitHub's "Latest" release, because a later release may be published
+// without that mark: older versions only read "Latest", so it can stay on a release they are able to install.
+// With a pattern, a newer release without a download for this platform is passed over.
+export const pickNewestRelease = (json: unknown, pattern: RegExp | null): ReleaseInfo => {
+  const releases: ReleaseInfo[] = [];
+  let firstError: unknown = null;
+
+  (Array.isArray(json) ? json : [json]).forEach((item: GithubReleaseJson) => {
+    if (!item || typeof item !== "object" || item.draft === true || item.prerelease === true) {
+      return;
+    }
+
+    try {
+      releases.push(parseRelease(item));
+    } catch (error) {
+      firstError = firstError || error;
+    }
+  });
+
+  if (releases.length === 0) {
+    throw firstError || new Error("The release feed doesn't list any release.");
+  }
+
+  const newestOf = (list: ReleaseInfo[]) => list.reduce((newest, release) => (semver.gt(release.version, newest.version) ? release : newest));
+  const installable = pattern ? releases.filter((release) => !!findReleaseAsset(release, pattern)) : releases;
+  return newestOf(installable.length > 0 ? installable : releases);
 };
 
 export const parseChecksumFile = (text: string) => {
@@ -114,5 +149,5 @@ export const resolveExpectedSha256 = async (release: ReleaseInfo, asset: Release
     }
   }
 
-  throw new Error(`The v${release.version} release doesn't publish a SHA-256 checksum for ${asset.name}, so RyuSAK can't verify it. Please download the update from GitHub instead.`);
+  throw new Error(`The v${release.version} release doesn't publish a SHA-256 checksum for ${asset.name}, so EmuSAK can't verify it. Please download the update from GitHub instead.`);
 };

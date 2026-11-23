@@ -7,6 +7,7 @@ import httpsProxyAgent from "https-proxy-agent";
 import fs from "fs-extra";
 import path from "path";
 import { MirrorDirMeta, PostShadersBody, RyusakGameNames, RyusakShaders, RyusakShaderVariants, GameBananaSearchGameResult, GameBananaSearchModResult, GameBananaFile } from "../../types";
+import { getPlatformAssetPattern, pickNewestRelease } from "../updater/releaseFeed";
 
 const USER_AGENT = `RyuSAK/${app.getVersion()}`;
 const SHADER_REPOSITORY_URL = "https://ryusak-shader-backend.azurewebsites.net/";
@@ -26,7 +27,8 @@ export enum HTTP_PATHS {
 }
 
 export enum OTHER_URLS {
-  RELEASE_INFO            = "https://api.github.com/repos/Casual-Gamer8001/RyuSAK/releases/latest",
+  // The release list, not GitHub's "Latest" release: see pickNewestRelease in updater/releaseFeed.ts.
+  RELEASE_INFO            = "https://api.github.com/repos/Casual-Gamer8001/RyuSAK/releases?per_page=10",
   COMPAT_CSV              = "https://git.ryujinx.app/projects/Ryubing/raw/branch/master/docs/compatibility.csv",
   ESHOP_DATA              = "https://ryusak-shader-backend.azurewebsites.net/metadata/titles.US.en.json",
   GAME_BANANA_SEARCH_GAME = "https://api.gamebanana.com/Core/List/Like?itemtype=Game&field=name&match={match}",
@@ -34,7 +36,8 @@ export enum OTHER_URLS {
   GAME_BANANA_MOD_FILES   = "https://api.gamebanana.com/Core/Item/Data?itemtype=Mod&itemid={id}&fields=name,Files().aFiles()",
 }
 
-// RYUSAK_UPDATE_FEED_URL points a packaged build at a local test feed when validating the updater.
+// RYUSAK_UPDATE_FEED_URL points a packaged build at a local test feed when validating the updater. The feed can be a
+// release list or a single release.
 export const getReleaseFeedUrl = () => process.env.RYUSAK_UPDATE_FEED_URL || OTHER_URLS.RELEASE_INFO;
 
 class HttpService {
@@ -229,10 +232,8 @@ class HttpService {
       const response = await this.fetch(getReleaseFeedUrl());
 
       if (response.status == 200) {
-        const responseJson = await response.json() as any;
-        const tagName = responseJson.tag_name as string;
-
-        return tagName.replace("v", "");
+        // The newest release this platform can install, so the app never offers an update it can't apply.
+        return pickNewestRelease(await response.json(), getPlatformAssetPattern(process.platform, process.arch)).version;
       }
     }
     catch (e) {

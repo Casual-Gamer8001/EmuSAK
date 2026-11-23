@@ -1,11 +1,11 @@
 name: Feature request
-description: Suggest an idea or improvement for RyuSAK
+description: Suggest an idea or improvement for EmuSAK
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for suggesting an improvement to this community build of RyuSAK.
+        Thanks for suggesting an improvement to this community build of EmuSAK.
   - type: textarea
     id: problem
     attributes:

@@ -6,13 +6,13 @@ import semver from "semver";
 import type { RequestInit } from "node-fetch";
 import HttpService, { getReleaseFeedUrl } from "../services/HttpService";
 import { appendUpdateLog } from "./updateLog";
-import { getPlatformAssetPattern, GithubReleaseJson, parseRelease, RELEASES_PAGE_URL, resolveExpectedSha256, selectReleaseAsset } from "./releaseFeed";
+import { getPlatformAssetPattern, pickNewestRelease, RELEASES_PAGE_URL, resolveExpectedSha256, selectReleaseAsset } from "./releaseFeed";
 import { downloadVerified, DownloadResponse, sha256File } from "./verifiedDownload";
 import { applyZipPackage } from "./packageApply";
 
 // In-app updater, modelled on MDPro4's: every update gets its own staging folder (updates/<version>/) with a
 // bootstrap log and an apply log, downloads are verified against the release's SHA-256 before anything runs,
-// Windows hands off to a small helper that owns the install while RyuSAK is closed, and the outcome is
+// Windows hands off to a small helper that owns the install while EmuSAK is closed, and the outcome is
 // recorded in updates/last-update.json so the next launch can report it.
 
 export type UpdateStage = "checking" | "downloading" | "verified" | "handoff" | "installing";
@@ -51,7 +51,14 @@ const JOB_SCHEMA = "ryusak-update-job-v1";
 const STATUS_SCHEMA = "ryusak-update-status-v1";
 const LOCK_MAX_AGE_MS = 30 * 60 * 1000;
 const KEPT_UPDATE_FOLDERS = 3;
-const LINUX_EXECUTABLES = ["RyuSAK", "chrome_crashpad_handler", "chrome-sandbox"];
+// EmuSAK's program file is still called RyuSAK, as older versions expect when they update. A later version may
+// install it as EmuSAK, so the updater accepts either and starts whichever the new version has.
+const PROGRAM_NAMES = ["RyuSAK", "EmuSAK"];
+const LINUX_EXECUTABLES = [...PROGRAM_NAMES, "chrome_crashpad_handler", "chrome-sandbox"];
+
+// The running program's name first, then the other names it may be installed under.
+const programNamesStartingWith = (current: string) =>
+  [current, ...PROGRAM_NAMES.filter((name) => name.toLowerCase() !== current.toLowerCase())];
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -74,7 +81,8 @@ export default class AppUpdater {
 
   constructor(private readonly isPortable: boolean, private readonly cacheDir: string) {}
 
-  // Standard Windows installs keep downloads out of the roaming profile; portable builds keep them next to RyuSAK.
+  // Standard Windows installs keep downloads out of the roaming profile; portable builds keep them next to EmuSAK.
+  // The folder keeps its RyuSAK name: the update helper of an older version records its result there.
   public getUpdatesRoot() {
     if (process.platform === "win32" && !this.isPortable && process.env.LOCALAPPDATA) {
       return path.join(process.env.LOCALAPPDATA, "RyuSAK", "updates");
@@ -84,7 +92,7 @@ export default class AppUpdater {
   }
 
   // One updater per install (MDPro4's fix after two overlapping updates broke an install): while the helper owns
-  // the install, a new RyuSAK window would lock the files it is replacing, so RyuSAK waits for it instead.
+  // the install, a new EmuSAK window would lock the files it is replacing, so EmuSAK waits for it instead.
   public isUpdateInProgress() {
     try {
       const lock = fs.readJsonSync(path.join(this.getUpdatesRoot(), LOCK_FILE_NAME));
@@ -119,6 +127,24 @@ export default class AppUpdater {
     }
 
     return (await shell.openPath(resolved)) === "";
+  }
+
+  // The page of the newest release, for platforms that install updates by hand. GitHub's "latest" page is the
+  // fallback, since a newer release may be published without GitHub's "Latest" mark.
+  private async getNewestReleasePage() {
+    try {
+      const response = await HttpService.request(getReleaseFeedUrl());
+      if (response.ok) {
+        const pageUrl = pickNewestRelease(await response.json(), null).pageUrl;
+        if (/^https:\/\/github\.com\//i.test(pageUrl)) {
+          return pageUrl;
+        }
+      }
+    } catch (error) {
+      console.error("Could not find the newest release page.", error);
+    }
+
+    return RELEASES_PAGE_URL;
   }
 
   // Keeps the logs of the last few updates and drops leftovers (downloads of versions already installed,
@@ -159,7 +185,7 @@ export default class AppUpdater {
         });
       });
     } catch (error) {
-      console.error("Could not clean up old RyuSAK updates.", error);
+      console.error("Could not clean up old EmuSAK updates.", error);
     }
   }
 
@@ -179,13 +205,13 @@ export default class AppUpdater {
     try {
       const assetPattern = getPlatformAssetPattern(process.platform, process.arch);
       if (!assetPattern) {
-        // No self-updating package for this platform (e.g. macOS): open the releases page instead.
-        await shell.openExternal(RELEASES_PAGE_URL);
+        // No self-updating package for this platform (e.g. macOS): open the newest release's page instead.
+        await shell.openExternal(await this.getNewestReleasePage());
         return { ok: true, openedReleasePage: true };
       }
 
       if (!app.isPackaged) {
-        throw new Error("Updates can only be installed by a packaged RyuSAK build.");
+        throw new Error("Updates can only be installed by a packaged EmuSAK build.");
       }
 
       sendProgress({ stage: "checking" });
@@ -194,7 +220,7 @@ export default class AppUpdater {
         throw new Error(`GitHub release check failed with ${response.status} ${response.statusText}`);
       }
 
-      const release = parseRelease(await response.json() as GithubReleaseJson);
+      const release = pickNewestRelease(await response.json(), assetPattern);
       const asset = selectReleaseAsset(release, assetPattern);
       const currentVersion = app.getVersion();
       const stagingDir = path.join(this.getUpdatesRoot(), release.version);
@@ -248,7 +274,11 @@ export default class AppUpdater {
       }
 
       // app.relaunch starts the new build only after this process has exited, so the single-instance lock is free.
-      app.relaunch({ args: ["--no-sandbox"] });
+      // If the new version installed the program under its other name, that one is started.
+      const execPath = fs.existsSync(process.execPath) || !applied.executable
+        ? undefined
+        : path.join(path.dirname(process.execPath), applied.executable);
+      app.relaunch(execPath ? { execPath, args: ["--no-sandbox"] } : { args: ["--no-sandbox"] });
       app.quit();
       return { ok: true, logPath };
     } catch (error) {
@@ -267,14 +297,14 @@ export default class AppUpdater {
     const bundledDir = path.join(process.resourcesPath, "updater");
     const bundledHelper = path.join(bundledDir, HELPER_FILE_NAME);
     if (!(await fs.pathExists(bundledHelper))) {
-      throw new Error("This RyuSAK build doesn't include its update helper. Please download the update from GitHub instead.");
+      throw new Error("This EmuSAK build doesn't include its update helper. Please download the update from GitHub instead.");
     }
 
     // Like MDPro4's build receipt: only run the helper that the build recorded.
     const receipt = await fs.readJson(path.join(bundledDir, HELPER_RECEIPT_NAME)).catch((): null => null);
     const helperSha256 = await sha256File(bundledHelper);
     if (!receipt || String(receipt.sha256).toLowerCase() !== helperSha256) {
-      throw new Error("RyuSAK's update helper doesn't match its build receipt. Please reinstall RyuSAK from GitHub.");
+      throw new Error("EmuSAK's update helper doesn't match its build receipt. Please reinstall EmuSAK from GitHub.");
     }
 
     // The helper runs from the staging folder so setup is free to replace the copy inside the install.
@@ -283,7 +313,7 @@ export default class AppUpdater {
     const helperPath = path.join(helperDir, HELPER_FILE_NAME);
     await fs.copy(bundledHelper, helperPath);
     if (await sha256File(helperPath) !== helperSha256) {
-      throw new Error("RyuSAK couldn't copy its update helper.");
+      throw new Error("EmuSAK couldn't copy its update helper.");
     }
 
     const job = {
@@ -293,6 +323,7 @@ export default class AppUpdater {
       installerSize,
       installDir: path.dirname(app.getPath("exe")),
       launchExe: app.getPath("exe"),
+      launchExeCandidates: programNamesStartingWith(path.basename(app.getPath("exe"), ".exe")).slice(1).map((name) => `${name}.exe`),
       waitPid: process.pid,
       currentVersion,
       targetVersion,
@@ -333,7 +364,7 @@ export default class AppUpdater {
       installDir: path.dirname(app.getPath("exe")),
       workDir: stagingDir,
       targetVersion,
-      executableName: "RyuSAK",
+      executableNames: programNamesStartingWith(path.basename(app.getPath("exe"))),
       versionMarker: "resources/app/package.json",
       manifestName: ".ryusak-files.json",
       // Settings live in electron_cache, and the portable marker stays exactly as the user has it.
@@ -348,18 +379,18 @@ export default class AppUpdater {
         () => log(`Removed downloaded package ${packagePath}`),
         (error) => log(`Could not remove ${packagePath}: ${errorMessage(error)}`)
       );
-      this.writeStatus({ result: "success", fromVersion: currentVersion, targetVersion, message: `RyuSAK ${targetVersion} was installed.`, logPath });
+      this.writeStatus({ result: "success", fromVersion: currentVersion, targetVersion, message: `EmuSAK ${targetVersion} was installed.`, logPath });
       return result;
     }
 
     if (result.recoveryPath) {
-      // RyuSAK keeps running, but record it so the problem is still reported after a restart.
+      // EmuSAK keeps running, but record it so the problem is still reported after a restart.
       this.writeStatus({ result: "failed", fromVersion: currentVersion, targetVersion, message: result.error, logPath, recoveryPath: result.recoveryPath });
       return { ...result, error: `${result.error} Some files couldn't be restored; the originals were kept in ${result.recoveryPath}.` };
     }
 
     return result.changed
-      ? { ...result, error: `${result.error} RyuSAK restored the previous version.` }
+      ? { ...result, error: `${result.error} EmuSAK restored the previous version.` }
       : result;
   }
 

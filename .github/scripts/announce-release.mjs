@@ -31,8 +31,8 @@ if (release.draft || release.prerelease) fail(`${TAG} is a draft or a pre-releas
 const version = TAG.slice(1);
 const ping = DISCORD_ROLE_ID ? `<@&${DISCORD_ROLE_ID}> ` : '';
 const content = [
-  `${ping}**RyuSAK ${version} is out!**`,
-  'On Windows, Steam Deck and Linux, open RyuSAK and choose **Update Now**. On a Mac, download the new DMG.',
+  `${ping}**EmuSAK ${version} is out!**`,
+  'On Windows, Steam Deck and Linux, open EmuSAK and choose **Update Now**. On a Mac, download the new DMG.',
   `Release notes and downloads: ${release.html_url}`,
 ].join('\n');
 

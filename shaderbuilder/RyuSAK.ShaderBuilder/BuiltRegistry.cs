@@ -47,7 +47,7 @@ static class BuiltRegistry
         }
         catch (Exception e) when (e is JsonException or FormatException or InvalidOperationException)
         {
-            throw new BuilderException("REGISTRY_DAMAGED", $"RyuSAK's record of the shaders it added ({path}) is damaged. Delete it to continue.");
+            throw new BuilderException("REGISTRY_DAMAGED", $"EmuSAK's record of the shaders it added ({path}) is damaged. Delete it to continue.");
         }
 
         return (fingerprints, guestBefore == int.MaxValue ? -1 : guestBefore);

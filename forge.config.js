@@ -8,7 +8,10 @@ module.exports = {
   "forge": "./forge.config.js",
   "packagerConfig": {
     "icon": "./src/assets/icon",
-    "executableName": "RyuSAK"
+    // EmuSAK used to be called RyuSAK. The program keeps that file name and the Mac app its bundle ID, because older
+    // versions look for them when they update (see the README).
+    "executableName": "RyuSAK",
+    "appBundleId": "com.electron.ryusak"
   },
   "makers": [
     { "name": "@electron-forge/maker-squirrel", "config": { "setupIcon": "./src/assets/icon.ico" } },

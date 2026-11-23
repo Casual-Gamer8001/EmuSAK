@@ -9,7 +9,7 @@ Report privately through either channel:
 - **GitHub private vulnerability reporting** (preferred): open the repository's **Security** tab and click **Report a vulnerability**. This creates a private advisory visible only to the maintainers.
 - **Discord**: message a maintainer privately on the [community Discord](https://discord.gg/kKKFmnaZyc).
 
-Please include enough detail to reproduce the issue: what you did, what happened, the RyuSAK version, your operating system, and any relevant logs. A maintainer will acknowledge the report, investigate, and coordinate a fix and disclosure with you.
+Please include enough detail to reproduce the issue: what you did, what happened, the EmuSAK version, your operating system, and any relevant logs. A maintainer will acknowledge the report, investigate, and coordinate a fix and disclosure with you.
 
 ## Supported versions
 
@@ -17,4 +17,4 @@ Security fixes are applied to the latest release. Please confirm you are on the 
 
 ## Scope
 
-RyuSAK is a community fork and does not distribute Nintendo firmware, keys, or copyrighted game content. Reports about the RyuSAK application, its in-app updater, or its shader-cache backend are in scope.
+EmuSAK is a community fork and does not distribute Nintendo firmware, keys, or copyrighted game content. Reports about the EmuSAK application, its in-app updater, or its shader-cache backend are in scope.

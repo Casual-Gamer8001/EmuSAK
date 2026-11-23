@@ -80,7 +80,7 @@ static class Backups
         List<string> all = List(dataDir, titleId);
         if (all.Count == 0)
         {
-            throw new BuilderException("NO_BACKUP", "There is no RyuSAK backup of this game's shader cache to restore.");
+            throw new BuilderException("NO_BACKUP", "There is no EmuSAK backup of this game's shader cache to restore.");
         }
 
         string backup = all[^1];
@@ -178,7 +178,7 @@ static class Backups
 
         if (built.Count == 0)
         {
-            throw new BuilderException("NOTHING_BUILT", "RyuSAK has not added shaders to this game's cache.");
+            throw new BuilderException("NOTHING_BUILT", "EmuSAK has not added shaders to this game's cache.");
         }
 
         PrepareStaging(staging, shaderDir);
@@ -199,7 +199,7 @@ static class Backups
                 RyubingCache.TruncateGuest(staging, guestBefore);
             }
 
-            Create(dataDir, titleId, removed + kept, "before removing RyuSAK shaders");
+            Create(dataDir, titleId, removed + kept, "before removing EmuSAK shaders");
             SwapIn(staging, shaderDir);
             bool hostReset = RyubingCache.ResetHostCache(shaderDir, firstRemoved) > 0;
             BuiltRegistry.Clear(dataDir, titleId);

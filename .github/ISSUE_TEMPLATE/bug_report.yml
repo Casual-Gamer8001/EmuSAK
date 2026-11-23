@@ -1,17 +1,17 @@
 name: Bug report
-description: Report something in RyuSAK that is broken or behaving incorrectly
+description: Report something in EmuSAK that is broken or behaving incorrectly
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping improve this community build of RyuSAK!
+        Thanks for helping improve this community build of EmuSAK!
 
         The version, platform, and logs below are what let us **reproduce and verify** the problem, so please fill in as much as you can.
   - type: input
     id: version
     attributes:
-      label: RyuSAK version
+      label: EmuSAK version
       description: Shown in the update banner and the release you downloaded (for example 1.7.2). Please make sure it is the latest release first.
       placeholder: "1.7.2"
     validations:
@@ -38,7 +38,7 @@ body:
   - type: dropdown
     id: install-type
     attributes:
-      label: How did you install RyuSAK?
+      label: How did you install EmuSAK?
       options:
         - Windows installer (standard)
         - Windows installer (portable)
@@ -51,7 +51,7 @@ body:
   - type: dropdown
     id: emulator
     attributes:
-      label: Which emulator are you using with RyuSAK?
+      label: Which emulator are you using with EmuSAK?
       options:
         - Ryubing
         - Ryujinx
@@ -71,7 +71,7 @@ body:
       label: Steps to reproduce
       description: How can we trigger this ourselves?
       placeholder: |
-        1. Open RyuSAK
+        1. Open EmuSAK
         2. Click on ...
         3. See the error
     validations:
@@ -90,5 +90,5 @@ body:
       options:
         - label: I searched the existing issues and did not find a duplicate
           required: true
-        - label: I am on the latest RyuSAK release
+        - label: I am on the latest EmuSAK release
           required: true
