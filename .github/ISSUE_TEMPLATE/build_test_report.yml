@@ -36,6 +36,14 @@ body:
       description: For example "MacBook Air M2, macOS 15.1", "Steam Deck OLED, SteamOS 3.6", "Desktop PC, Windows 11".
     validations:
       required: true
+  - type: input
+    id: emulator-version
+    attributes:
+      label: Emulator and version
+      description: "The emulator you used EmuSAK with. In Ryubing, Help → About shows the version; in Eden, Help → About Eden. Write \"none\" if you only checked that EmuSAK opens."
+      placeholder: "Ryubing 1.3.3"
+    validations:
+      required: true
   - type: dropdown
     id: result
     attributes:
@@ -62,7 +70,30 @@ body:
     id: details
     attributes:
       label: Details
-      description: Anything that did not work, error messages, screenshots, or notes. On macOS, please say whether Gatekeeper blocked the app and whether right-click → Open let you run it.
+      description: Anything that did not work, error messages, or notes. On macOS, please say whether Gatekeeper blocked the app and whether right-click → Open let you run it.
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or video
+      description: If something looked wrong, drag a screenshot or a short clip into this box. Images and videos can be up to 10 MB.
+    validations:
+      required: false
+  - type: markdown
+    attributes:
+      value: |
+        **Where to find logs** if something went wrong. Drag the file into the box below (files can be up to 25 MB):
+        - **Ryubing or Ryujinx:** choose **File → Open Logs Folder** and attach the newest `.log` file.
+        - **Eden:** choose **File → Open Eden Folders → Log Folder** and attach `eden_log.txt`.
+        - **An in-app update of EmuSAK that failed:** attach the files in `%LOCALAPPDATA%\RyuSAK\updates\<version>\` (Windows, standard install), or in `electron_cache/updates/<version>/` next to EmuSAK (portable installs, Linux and Steam Deck).
+
+        Logs can include your computer's user name in file paths.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Optional.
     validations:
       required: false
   - type: checkboxes
