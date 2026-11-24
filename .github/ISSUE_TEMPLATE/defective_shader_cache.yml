@@ -37,8 +37,9 @@ body:
   - type: dropdown
     id: symptom
     attributes:
-      label: What goes wrong after you download this shader cache?
+      label: What goes wrong with this shader cache?
       options:
+        - Downloading or installing it fails
         - The game crashes or will not boot
         - Graphical glitches or artifacts
         - Black screen
@@ -51,7 +52,22 @@ body:
     id: details
     attributes:
       label: Details
-      description: What you saw, when it started, and anything that helps us reproduce it. Screenshots or a short clip help.
+      description: What you saw, when it started, and anything that helps us reproduce it. If RyuSAK showed an error message, copy it here.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or video
+      description: If you can see the problem on screen (glitches, a black screen, an error message), drag a screenshot or a short clip into this box. Images and videos can be up to 10 MB.
+    validations:
+      required: false
+  - type: input
+    id: emulator
+    attributes:
+      label: Emulator and version
+      description: Shared shader caches work in Ryubing and Ryujinx. In Ryubing, Help → About shows the version.
+      placeholder: "Ryubing 1.3.3"
     validations:
       required: true
   - type: input
@@ -61,11 +77,15 @@ body:
       placeholder: "1.7.2"
     validations:
       required: true
-  - type: input
-    id: emulator
+  - type: markdown
     attributes:
-      label: Emulator and version
-      description: For example "Ryubing 1.3.3" or "Ryujinx 1.1.x".
+      value: |
+        **Your Ryubing log** shows what happened when the game loaded the shaders. To find it, open Ryubing and choose **File → Open Logs Folder**: the newest `.log` file is the one from your last game. Drag it into the box below (files can be up to 25 MB). Logs can include your computer's user name in file paths.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Optional, but it often answers the question straight away.
     validations:
       required: false
   - type: checkboxes
