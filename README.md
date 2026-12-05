@@ -79,7 +79,8 @@ Download `EmuSAK-<version>-arm64.dmg` on an Apple Silicon (M1 or newer) Mac.
 * Manage Eden libraries next to Ryujinx/Ryubing, using the emulator tabs at the top
 * List your game library
 * Download, share, and merge shader caches through the community backend
-* Browse every game the community has shared shaders for, with each cache's shader count and cache version, from the **Shared shaders** button at the top. The cache EmuSAK would download for you is highlighted: the one for your Ryubing's cache version whenever there is one. With Eden nothing is highlighted, since the shared caches only work in Ryujinx and Ryubing
+* Download and share Eden shaders as well, on a server of their own: Eden can only use shaders made for the same kind of graphics card, driver and Eden version, so each game has a separate shared cache for each of those, and EmuSAK downloads the one that fits your computer
+* Browse every game the community has shared shaders for, with each cache's shader count and cache version, from the **Shared shaders** button at the top. The cache EmuSAK would download for you is highlighted: the one for your Ryubing's cache version whenever there is one. With an Eden configuration selected, the list shows the shared Eden shaders instead, and highlights the cache for your graphics card and Eden version
 * Build a game's shaders from your own game files, so Ryubing compiles far fewer shaders while you play
 * Use shader cache variant metadata when different Ryujinx/Ryubing cache formats are available
 * Set custom game titles and covers
@@ -97,7 +98,10 @@ EmuSAK can also manage [Eden](https://git.eden-emu.dev/eden-emu/eden). Use the *
 * Games show up with the names and icons that Eden saved in its game list cache, so open Eden once and let it load your game folders first.
 * For a portable install, choose **Configuration > Add additional configuration** and select the Eden program (`eden.exe`, the AppImage, or the `.app`). If a `user` folder sits next to it, EmuSAK uses that folder.
 * GameBanana mods are installed into Eden's `load/<title ID>` folder.
-* Shader download and sharing work with Ryujinx/Ryubing only for now. The shader cache and mods buttons still open the right folders for Eden.
+* Shaders can be downloaded and shared from a game's page, as with Ryubing. Eden shaders live on their own server, apart from the Ryubing caches. EmuSAK works out which shared shaders fit your computer from the newest shader cache Eden made in that data folder, so start any game in Eden once before downloading. That also works for games you haven't played yet.
+* Close Eden before downloading shaders. EmuSAK adds only the shaders the game's cache is missing, adjusts them to your graphics driver version, checks the new cache the way Eden reads it, keeps a backup of the previous one next to it (`vulkan.bin.emusak-backup-…`), and replaces the file in one step. It never touches Eden's driver cache (`vulkan_pipelines.bin`).
+* Sharing sends only the game's shaders for your current graphics card, driver and Eden version. Shaders Eden made for another graphics card stay on your computer.
+* The shader cache and mods buttons open the right folders for Eden.
 * Eden 0.2.1 and older keep shader caches in the `shader` folder, while newer Eden builds use `cache/shader`. EmuSAK checks both.
 
 ## Building shaders from game files
