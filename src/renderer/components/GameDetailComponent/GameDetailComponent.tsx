@@ -25,7 +25,8 @@ import BugReportIcon from "@mui/icons-material/BugReport";
 import BuildIcon from "@mui/icons-material/Build";
 import { useLocation, useNavigate } from "react-router-dom";
 import { fillPlaceholders, invokeIpc } from "../../utils";
-import { EMULATOR_LABELS, normalizeKind, supportsCompatibilityData, supportsShaderSharing } from "../../../emulators";
+import { EMULATOR_LABELS, normalizeKind, supportsCompatibilityData, supportsEdenShaderSharing, supportsShaderSharing } from "../../../emulators";
+import EdenShadersSection from "./EdenShadersSection";
 
 interface IGameDetailProps {
   titleId: string;
@@ -74,6 +75,7 @@ const GameDetailComponent = () => {
   const { titleId, dataPath } = state as IGameDetailProps;
   const emulator = normalizeKind((state as IGameDetailProps).emulator);
   const hasShaderSharing = supportsShaderSharing(emulator);
+  const hasEdenShaderSharing = supportsEdenShaderSharing(emulator);
   const hasCompatibilityData = supportsCompatibilityData(emulator);
   const [
     ryujinxShaders,
@@ -468,7 +470,12 @@ const GameDetailComponent = () => {
         </Grid>
         <Grid item xs={6} pl={3} pr={3} style={{ position: "relative", top: -10 }}>
           {
-            !hasShaderSharing && (
+            hasEdenShaderSharing && (
+              <EdenShadersSection titleId={titleId} dataPath={dataPath} />
+            )
+          }
+          {
+            !hasShaderSharing && !hasEdenShaderSharing && (
               <>
                 <h3 style={{ margin: "0 auto" }}>{t("shaders")}</h3>
                 <Divider />

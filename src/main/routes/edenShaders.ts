@@ -487,7 +487,8 @@ export const shareEdenShaders = async (...args: shareEdenShadersProps): Promise<
       : readEdenCache(data, MAX_RECORDS);
     const share = buildEdenShareCache(cache);
     if (expectedPoolKey && share.poolKey !== expectedPoolKey) {
-      throw new EdenCacheError("EDEN_SHARE_POOL_CHANGED", `This game's shaders are for ${edenPoolLabel(share.pool)}.`, { poolKey: share.poolKey });
+      const label = edenPoolLabel(share.pool);
+      throw new EdenCacheError("EDEN_SHARE_POOL_CHANGED", `This game's shaders are for ${label}.`, { poolKey: share.poolKey, label });
     }
 
     const zip = await writeEdenCacheZip(share.output);

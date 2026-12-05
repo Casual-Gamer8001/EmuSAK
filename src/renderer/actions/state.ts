@@ -6,6 +6,7 @@ import { GetState, SetState } from "zustand/vanilla";
 import createDownloadManagerSlice from "./downloadManager.action";
 import createGameSlice from "./game.action";
 import createShadersSlice from "./shaders.action";
+import createEdenShadersSlice from "./edenShaders.action";
 import createSettingSlice from "./setting.action";
 
 const useStore = create((set: SetState<any>, get: GetState<any>) => ({
@@ -15,6 +16,7 @@ const useStore = create((set: SetState<any>, get: GetState<any>) => ({
   ...createDownloadManagerSlice(set, get),
   ...createGameSlice(),
   ...createShadersSlice(set),
+  ...createEdenShadersSlice(set),
   ...createSettingSlice(set)
 }));
 
