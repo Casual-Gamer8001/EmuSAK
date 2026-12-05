@@ -26,6 +26,8 @@ export const normalizeKind = (value?: string | null): EmulatorKind =>
 // Emulators that use the yuzu folder layout (load/, nand/, cache/shader/, cache/game_list/).
 export const isEdenFamily = (kind: EmulatorKind) => kind === "eden";
 
-// Ryujinx-only features: community shader cache sharing and Ryubing compatibility labels.
+// Ryujinx-only features: Ryubing shader cache sharing and Ryubing compatibility labels.
 export const supportsShaderSharing = (kind: EmulatorKind) => kind === "ryujinx";
 export const supportsCompatibilityData = (kind: EmulatorKind) => kind === "ryujinx";
+// Eden shaders are shared through their own server, separately from Ryubing's.
+export const supportsEdenShaderSharing = (kind: EmulatorKind) => kind === "eden";
