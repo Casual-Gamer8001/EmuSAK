@@ -29,8 +29,19 @@ import { useNavigate } from "react-router-dom";
 import useStore from "../../actions/state";
 import useTranslation, { appLocale } from "../../i18n/I18nService";
 import { fillPlaceholders, invokeIpc } from "../../utils";
-import { EmulatorConfigMeta, EShopTitleMeta, LocalShaderCacheKeys, LS_KEYS, RyusakGameNames, RyusakShaderVariant, RyusakShaderVariants } from "../../../types";
-import { EMULATOR_LABELS, kindOf, supportsShaderSharing } from "../../../emulators";
+import {
+  EdenPcStamp,
+  EdenShaderVariant,
+  EmulatorConfigMeta,
+  EShopTitleMeta,
+  LocalShaderCacheKeys,
+  LS_KEYS,
+  RyusakGameNames,
+  RyusakShaderVariant,
+  RyusakShaderVariants
+} from "../../../types";
+import { EMULATOR_LABELS, kindOf, supportsEdenShaderSharing, supportsShaderSharing } from "../../../emulators";
+import type { EdenShaderIndexState } from "../../actions/edenShaders.action";
 
 const coverRepositoryUrl = "https://ryusak-shader-backend.azurewebsites.net/covers";
 const titleIdPattern = /^[0-9A-F]{16}$/;
@@ -44,9 +55,18 @@ type SortOrder = "name" | "shaders" | "recent";
 type ListedCache = {
   key: string;
   count: number;
-  // null when the cache was shared before RyuSAK recorded cache versions.
+  // null when the cache was shared before RyuSAK recorded cache versions. For Eden, the pool's label.
   version: string | null;
   isDefault: boolean;
+  updatedAt: string | null;
+};
+
+// What the Ryubing and the Eden shader servers both tell about each cache.
+type SharedCacheVariant = {
+  shaderCount: number;
+  cacheKey: string;
+  isDefault: boolean;
+  updatedAt?: string | null;
 };
 
 type ListedGame = {
@@ -102,10 +122,18 @@ const cacheVersion = (variant: RyusakShaderVariant) => {
   return codeGenVersion === undefined || codeGenVersion === null ? null : String(codeGenVersion);
 };
 
+// "NVIDIA · cache v19": the graphics cards and Eden version an Eden cache is for.
+const edenPoolLabel = (variant: EdenShaderVariant) => variant.cacheMetadata?.label || variant.cacheKey;
+
 const nameCollator = new Intl.Collator("en", { sensitivity: "base" });
 
 // One row per game on the shader server, biggest cache first in each row.
-const buildGames = (variants: RyusakShaderVariants, metas: Record<string, EShopTitleMeta>, serverNames: RyusakGameNames): ListedGame[] =>
+const buildGames = <T extends SharedCacheVariant>(
+  variants: { [titleId: string]: { [cacheKey: string]: T } },
+  versionOf: (variant: T) => string | null,
+  metas: Record<string, EShopTitleMeta>,
+  serverNames: RyusakGameNames
+): ListedGame[] =>
   Object.entries(variants || {}).flatMap(([key, caches]) => {
     const id = key.toUpperCase();
     const listed = Object.values(caches || {})
@@ -113,7 +141,7 @@ const buildGames = (variants: RyusakShaderVariants, metas: Record<string, EShopT
       .map(variant => ({
         key: variant.cacheKey,
         count: variant.shaderCount,
-        version: cacheVersion(variant),
+        version: versionOf(variant),
         isDefault: variant.isDefault === true,
         updatedAt: toIsoDate(variant.updatedAt)
       }))
@@ -133,7 +161,7 @@ const buildGames = (variants: RyusakShaderVariants, metas: Record<string, EShopT
       id,
       name,
       known: name.length > 0,
-      caches: listed.map(({ key: cacheKey, count, version, isDefault }) => ({ key: cacheKey, count, version, isDefault })),
+      caches: listed,
       maxCount: listed.reduce((max, cache) => Math.max(max, cache.count), 0),
       updatedAt: listed.map(cache => cache.updatedAt).filter(Boolean).sort().pop() || null,
       searchText: `${foldForSearch(name)} ${id.toLowerCase()}`
@@ -176,28 +204,43 @@ const formatNumber = (value: number) => {
 const ShaderListComponent = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [ryujinxShaderVariants, refreshShaderIndexAction, selectedConfig] = useStore(state => [
+  const [
+    ryujinxShaderVariants,
+    refreshShaderIndexAction,
+    selectedConfig,
+    edenShaderIndex,
+    refreshEdenShaderIndexAction
+  ] = useStore(state => [
     state.ryujinxShaderVariants as RyusakShaderVariants,
     state.refreshShaderIndexAction as () => Promise<void>,
-    state.selectedConfig as EmulatorConfigMeta
+    state.selectedConfig as EmulatorConfigMeta,
+    state.edenShaderIndex as EdenShaderIndexState,
+    state.refreshEdenShaderIndexAction as () => Promise<void>
   ]);
   const [metas, setMetas] = useState<Record<string, EShopTitleMeta>>({});
   const [serverNames, setServerNames] = useState<RyusakGameNames>({});
   const [libraryIds, setLibraryIds] = useState<Set<string>>(new Set());
   const [localCacheKeys, setLocalCacheKeys] = useState<LocalShaderCacheKeys>(noLocalCacheKeys);
+  const [edenPcStamp, setEdenPcStamp] = useState<EdenPcStamp>(null);
   const [libraryScan, setLibraryScan] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortOrder, setSortOrder] = useState<SortOrder>("name");
 
+  const emulator = selectedConfig ? kindOf(selectedConfig) : "ryujinx";
+  // Eden configurations list the Eden shader server's caches, the others the Ryubing caches.
+  const edenMode = supportsEdenShaderSharing(emulator);
+  const loading = isLoading || (edenMode && !edenShaderIndex.loaded);
+  const sharedVariants = edenMode ? edenShaderIndex.variants : ryujinxShaderVariants;
+
   const titleIds = useMemo(
-    () => Object.keys(ryujinxShaderVariants || {}).map(id => id.toUpperCase()).filter(id => titleIdPattern.test(id)),
-    [ryujinxShaderVariants]
+    () => Object.keys(sharedVariants || {}).map(id => id.toUpperCase()).filter(id => titleIdPattern.test(id)),
+    [sharedVariants]
   );
 
-  const loadNames = async (ids: string[]) => {
+  const loadNames = async (ids: string[], eden: boolean) => {
     const [names, resolved] = await Promise.all([
-      invokeIpc("load-game-names").catch((): RyusakGameNames => ({})),
+      (eden ? invokeIpc("load-eden-game-names") : invokeIpc("load-game-names")).catch((): RyusakGameNames => ({})),
       Promise.all(ids.map(id => invokeIpc("build-metadata-from-titleId", id).catch((): EShopTitleMeta => null)))
     ]);
 
@@ -213,14 +256,21 @@ const ShaderListComponent = () => {
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
-    loadNames(titleIds).finally(() => !cancelled && setIsLoading(false));
+    loadNames(titleIds, edenMode).finally(() => !cancelled && setIsLoading(false));
     return () => {
       cancelled = true;
     };
-  }, [titleIds]);
+  }, [titleIds, edenMode]);
+
+  useEffect(() => {
+    if (edenMode) {
+      refreshEdenShaderIndexAction();
+    }
+  }, [edenMode]);
 
   // Games in the selected configuration open their own page, where the shaders can be downloaded.
-  // Their shader caches also tell which cache version the user's Ryubing writes, which decides the cache they get.
+  // Their shader caches also tell which cache version the user's Ryubing writes, or which Eden shaders fit this
+  // computer, which decides the cache they get.
   useEffect(() => {
     if (!selectedConfig) {
       return;
@@ -244,21 +294,34 @@ const ShaderListComponent = () => {
         setLocalCacheKeys(noLocalCacheKeys);
       }
     };
+    const readEdenPcStamp = async () => {
+      try {
+        setEdenPcStamp(supportsEdenShaderSharing(emulator) ? await invokeIpc("get-eden-pc-stamp", selectedConfig.path) : null);
+      } catch {
+        setEdenPcStamp(null);
+      }
+    };
     scanLibrary();
     readLocalCacheKeys();
+    readEdenPcStamp();
   }, [selectedConfig, libraryScan]);
 
   const refresh = async () => {
     setIsLoading(true);
     setLibraryScan(scan => scan + 1);
     try {
-      await refreshShaderIndexAction();
+      await (edenMode ? refreshEdenShaderIndexAction() : refreshShaderIndexAction());
     } finally {
       setIsLoading(false);
     }
   };
 
-  const games = useMemo(() => buildGames(ryujinxShaderVariants, metas, serverNames), [ryujinxShaderVariants, metas, serverNames]);
+  const games = useMemo(
+    () => (edenMode
+      ? buildGames(edenShaderIndex.variants, edenPoolLabel, metas, serverNames)
+      : buildGames(ryujinxShaderVariants, cacheVersion, metas, serverNames)),
+    [edenMode, edenShaderIndex, ryujinxShaderVariants, metas, serverNames]
+  );
   const totals = useMemo(() => ({
     games: games.length,
     caches: games.reduce((sum, game) => sum + game.caches.length, 0),
@@ -291,13 +354,15 @@ const ShaderListComponent = () => {
   // The same choice the game's page makes: the version of the game's own cache on this computer, otherwise the version
   // the user's Ryubing writes now.
   const yourCacheKey = (game: ListedGame) => localCacheKeys.byTitle[game.id] || localCacheKeys.newest;
-  // The shared caches are Ryubing caches. Other emulators, such as Eden, build their own, so RyuSAK downloads none of
-  // these for them and the list marks nothing.
-  const emulator = selectedConfig ? kindOf(selectedConfig) : "ryujinx";
+  // The Ryubing caches only work in Ryujinx and Ryubing, so the list marks none of them for other emulators.
   const getsSharedShaders = supportsShaderSharing(emulator);
   // The cache the game's Download button gets: the one for that version, or the game's main cache when there's none.
-  // None when the game has neither, which is when the button is turned off.
+  // None when the game has neither, which is when the button is turned off. For Eden, the cache for the graphics cards
+  // and Eden version this computer's newest Eden cache was made for, and none when there isn't one.
   const cacheYouGet = (game: ListedGame) => {
+    if (edenMode) {
+      return edenPcStamp?.found ? game.caches.find(cache => cache.key === edenPcStamp.poolKey) || null : null;
+    }
     if (!getsSharedShaders) return null;
     const key = yourCacheKey(game);
     return (key ? game.caches.find(cache => cache.key === key) : undefined) || game.caches.find(cache => cache.isDefault) || null;
@@ -316,7 +381,7 @@ const ShaderListComponent = () => {
           {t("shaderList")}
         </Typography>
         <Box sx={{ flex: 1, display: "flex", justifyContent: "flex-end" }}>
-          <Button onClick={refresh} startIcon={<RefreshIcon />} variant="outlined" disabled={isLoading}>{t("refresh")}</Button>
+          <Button onClick={refresh} startIcon={<RefreshIcon />} variant="outlined" disabled={loading}>{t("refresh")}</Button>
         </Box>
       </Box>
 
@@ -328,7 +393,26 @@ const ShaderListComponent = () => {
               {totals.lastShare && <> &middot; {fillPlaceholders(t("shaderListLastShare"), { date: formatDate(totals.lastShare) })}</>}
               <br />
               {
-                getsSharedShaders && (<>
+                edenMode && (<>
+                  {
+                    edenPcStamp?.found
+                      ? <Typography component="span" variant="body2" color="primary" sx={{ fontWeight: 700 }}>{fillPlaceholders(t("edenYourPool"), { label: edenPcStamp.label })}</Typography>
+                      : (
+                        <i>
+                          {
+                            edenPcStamp?.unsupportedVersion
+                              ? fillPlaceholders(t("edenVersionUnsupported"), { version: `${edenPcStamp.unsupportedVersion}` })
+                              : t("shaderListYourEdenPoolUnknown")
+                          }
+                        </i>
+                      )
+                  }
+                  <br />
+                  {t("shaderListIntroEden")}
+                </>)
+              }
+              {
+                !edenMode && getsSharedShaders && (<>
                   {
                     yourVersion
                       ? <Typography component="span" variant="body2" color="primary" sx={{ fontWeight: 700 }}>{fillPlaceholders(t("shaderListYourVersion"), { version: yourVersion })}</Typography>
@@ -337,14 +421,16 @@ const ShaderListComponent = () => {
                   <br />
                 </>)
               }
-              {getsSharedShaders ? t("shaderListIntro") : fillPlaceholders(t("shaderListIntroOtherEmulator"), { emulator: EMULATOR_LABELS[emulator] })}
+              {!edenMode && (getsSharedShaders ? t("shaderListIntro") : fillPlaceholders(t("shaderListIntroOtherEmulator"), { emulator: EMULATOR_LABELS[emulator] }))}
             </Typography>
           )
         }
 
         {
-          !hasList && !isLoading && (
-            <Alert severity="warning">{t("shaderListUnavailable")}</Alert>
+          !hasList && !loading && (
+            edenMode && edenShaderIndex.available
+              ? <Alert severity="info">{t("shaderListEdenEmpty")}</Alert>
+              : <Alert severity="warning">{t("shaderListUnavailable")}</Alert>
           )
         }
 
@@ -376,13 +462,13 @@ const ShaderListComponent = () => {
         }
 
         {
-          isLoading && (
+          loading && (
             <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}><CircularProgress /></Box>
           )
         }
 
         {
-          !isLoading && hasList && (
+          !loading && hasList && (
             visibleGames.length === 0
               ? <Typography align="center" color="text.secondary" py={4}>{t("shaderListNoMatch")}</Typography>
               : (
@@ -445,9 +531,13 @@ const ShaderListComponent = () => {
                                     game.caches.map(cache => {
                                       const isYours = youGet !== null && cache.key === youGet.key;
                                       const versionLabel = cache.version ?? t("shaderListLegacy");
-                                      const details = cache.version
-                                        ? fillPlaceholders(t("shaderListCacheTooltip"), { count: formatNumber(cache.count), version: cache.version })
-                                        : t("shaderListLegacyHint");
+                                      const details = edenMode
+                                        ? (cache.updatedAt
+                                          ? fillPlaceholders(t("shaderListEdenCacheTooltip"), { count: formatNumber(cache.count), label: cache.version, date: formatDate(cache.updatedAt) })
+                                          : `${formatNumber(cache.count)} · ${cache.version}`)
+                                        : cache.version
+                                          ? fillPlaceholders(t("shaderListCacheTooltip"), { count: formatNumber(cache.count), version: cache.version })
+                                          : t("shaderListLegacyHint");
                                       return (
                                         <Tooltip key={cache.key} title={isYours ? `${details} (${t("shaderListYouGet")})` : details}>
                                           <Chip
