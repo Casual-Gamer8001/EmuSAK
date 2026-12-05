@@ -58,7 +58,7 @@ export const getEdenFamilyCacheDir = (dataRoot: string) => {
 
 // Eden 0.2.1 and older keep shader caches in <data>/shader. Newer Eden builds (June 2026, #4093)
 // use <cache>/shader instead, and nothing moves the old folder, so either place can hold a game's cache.
-const getEdenFamilyShaderRoots = (dataRoot: string) => ({
+export const getEdenFamilyShaderRoots = (dataRoot: string) => ({
   current: path.join(getEdenFamilyCacheDir(dataRoot), "shader"),
   legacy: path.join(dataRoot, "shader")
 });

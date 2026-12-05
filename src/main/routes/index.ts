@@ -25,6 +25,16 @@ import {
 } from "./gamebananaInstall";
 import { setGameIconSize, setProxy, setSteamGridDbApiKey } from "./settings.ipc";
 import searchSteamGridDbCovers, { steamGridDbCoverSearchProps } from "./steamgriddb";
+import {
+  getEdenPcStamp,
+  getEdenShaderStatus,
+  installEdenShaders,
+  installEdenShadersProps,
+  loadEdenGameNames,
+  loadEdenShaderIndex,
+  shareEdenShaders,
+  shareEdenShadersProps
+} from "./edenShaders";
 import { EmulatorKind } from "../../types";
 
 export type IPCCalls = {
@@ -57,6 +67,12 @@ export type IPCCalls = {
   "set-steamgriddb-api-key": ReturnType<typeof setSteamGridDbApiKey>,
   "set-game-icon-size": ReturnType<typeof setGameIconSize>,
   "get-default-emulator-path": Promise<ReturnType<typeof getDefaultEmulatorDataPath>>,
+  "load-eden-shader-index": ReturnType<typeof loadEdenShaderIndex>,
+  "load-eden-game-names": ReturnType<typeof loadEdenGameNames>,
+  "get-eden-pc-stamp": ReturnType<typeof getEdenPcStamp>,
+  "get-eden-shader-status": ReturnType<typeof getEdenShaderStatus>,
+  "install-eden-shaders": ReturnType<typeof installEdenShaders>,
+  "share-eden-shaders": ReturnType<typeof shareEdenShaders>,
 };
 
 const makeIpcRoutes = (mainWindow: BrowserWindow) => {
@@ -89,6 +105,12 @@ const makeIpcRoutes = (mainWindow: BrowserWindow) => {
   ipcMain.handle("set-steamgriddb-api-key", async (_, steamGridDbApiKey: string) => setSteamGridDbApiKey(steamGridDbApiKey));
   ipcMain.handle("set-game-icon-size", async (_, gameIconSize: string) => setGameIconSize(gameIconSize));
   ipcMain.handle("get-default-emulator-path", (_, emulator?: EmulatorKind) => getDefaultEmulatorDataPath(emulator));
+  ipcMain.handle("load-eden-shader-index", async () => loadEdenShaderIndex());
+  ipcMain.handle("load-eden-game-names", async () => loadEdenGameNames());
+  ipcMain.handle("get-eden-pc-stamp", async (_, dataPath: string) => getEdenPcStamp(dataPath));
+  ipcMain.handle("get-eden-shader-status", async (_, titleId: string, dataPath: string) => getEdenShaderStatus(titleId, dataPath));
+  ipcMain.handle("install-eden-shaders", async (_, ...args: installEdenShadersProps) => installEdenShaders(mainWindow, ...args));
+  ipcMain.handle("share-eden-shaders", async (_, ...args: shareEdenShadersProps) => shareEdenShaders(...args));
 };
 
 export default makeIpcRoutes;

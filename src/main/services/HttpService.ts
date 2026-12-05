@@ -6,11 +6,14 @@ import https from "https";
 import httpsProxyAgent from "https-proxy-agent";
 import fs from "fs-extra";
 import path from "path";
-import { MirrorDirMeta, PostShadersBody, RyusakGameNames, RyusakShaders, RyusakShaderVariants, GameBananaSearchGameResult, GameBananaSearchModResult, GameBananaFile } from "../../types";
+import { MirrorDirMeta, PostShadersBody, RyusakGameNames, RyusakShaders, RyusakShaderVariants, GameBananaSearchGameResult, GameBananaSearchModResult, GameBananaFile, EdenShaderVariants } from "../../types";
 import { getPlatformAssetPattern, pickNewestRelease } from "../updater/releaseFeed";
+import { EdenCacheError } from "../eden/edenCache";
 
 const USER_AGENT = `RyuSAK/${app.getVersion()}`;
 const SHADER_REPOSITORY_URL = "https://ryusak-shader-backend.azurewebsites.net/";
+// Eden shaders have a server of their own. Eden caches only ever go to it, and Ryubing caches never do.
+const EDEN_SHADER_REPOSITORY_URL = "https://emusak-eden-shaders.azurewebsites.net/";
 
 export enum HTTP_PATHS {
   COMMUNITY_SAVES_LIST = "metadata/savegames.json",
@@ -24,6 +27,15 @@ export enum HTTP_PATHS {
   SHADERS_ZIP_PC    = "shaders/spirv/{title_id}.zip",
   SHADERS_ZIP_MAC   = "shaders/macos/{title_id}.zip",
   THRESHOLD         = "metadata/threshold.txt",
+}
+
+export enum EDEN_HTTP_PATHS {
+  SHADERS_LIST      = "metadata/shader_count_eden.json",
+  SHADERS_VARIANTS  = "metadata/shader_variants_eden.json",
+  GAME_NAMES        = "metadata/game-names.json",
+  THRESHOLD         = "metadata/threshold.txt",
+  SHADERS_ZIP       = "shaders/eden/variants/{cache_key}/{title_id}.zip",
+  UPLOAD            = "upload/",
 }
 
 export enum OTHER_URLS {
@@ -44,6 +56,7 @@ class HttpService {
   private httpsAgent: https.Agent;
   private useMacUrl: boolean;
   private shaderRepositoryUrl: string;
+  private edenShaderRepositoryUrl: string;
 
   constructor() {
     this.useMacUrl = process.platform === "darwin";
@@ -58,6 +71,7 @@ class HttpService {
       : null;
     this.updateHttpAgents(proxy);
     this.shaderRepositoryUrl = SHADER_REPOSITORY_URL;
+    this.edenShaderRepositoryUrl = EDEN_SHADER_REPOSITORY_URL;
   }
 
   public updateHttpAgents(proxy: string) {
@@ -224,6 +238,115 @@ class HttpService {
   public async getShadersMinVersion() {
     return this.getFromShaderRepository(HTTP_PATHS.SHADERS_MIN_VER, "TXT")
       .then(ver => Number(ver)) as Promise<number>;
+  }
+
+  protected getFromEdenShaderRepository(path: string, contentType: "JSON" | "TXT" | "BUFFER" = "JSON", retries = 3) {
+    return this.get(path, contentType, retries, this.edenShaderRepositoryUrl);
+  }
+
+  public async downloadEdenShaderVariants() {
+    return this.getFromEdenShaderRepository(EDEN_HTTP_PATHS.SHADERS_VARIANTS) as Promise<EdenShaderVariants>;
+  }
+
+  public async downloadEdenShaderList() {
+    return this.getFromEdenShaderRepository(EDEN_HTTP_PATHS.SHADERS_LIST) as Promise<RyusakShaders>;
+  }
+
+  public async getEdenThreshold() {
+    return this.getFromEdenShaderRepository(EDEN_HTTP_PATHS.THRESHOLD, "TXT")
+      .then((text: string) => {
+        const threshold = Number(String(text).trim());
+        return String(text).trim() !== "" && isFinite(threshold) ? threshold : -1;
+      })
+      .catch(() => -1) as Promise<number>;
+  }
+
+  // Servers without a names list answer 404, which simply means no extra names.
+  public async downloadEdenGameNames() {
+    return this.getFromEdenShaderRepository(EDEN_HTTP_PATHS.GAME_NAMES).catch(() => ({})) as Promise<RyusakGameNames>;
+  }
+
+  // Downloads the cache of one Eden pool for a game into memory, at most maxBytes, with the same progress events and
+  // cancel button as Ryubing downloads. Fails with EDEN_NO_SHARED_SHADERS when the pool has no cache for the game yet,
+  // and with CANCELLED when the player cancels.
+  public async downloadEdenShaderZip(cacheKey: string, titleId: string, mainWindow: BrowserWindow, eventName: string, maxBytes: number): Promise<Buffer> {
+    const zipPath = EDEN_HTTP_PATHS.SHADERS_ZIP
+      .replace("{cache_key}", encodeURIComponent(cacheKey))
+      .replace("{title_id}", encodeURIComponent(titleId));
+    const url = new URL(zipPath, this.edenShaderRepositoryUrl);
+    const controller = new AbortController();
+    let cancelled = false;
+    const onCancel = (_: unknown, abortKey: string) => {
+      if (abortKey !== eventName) return;
+      cancelled = true;
+      controller.abort();
+    };
+    const sendProgress = (percentage: string, downloadSpeed: number) => {
+      if (!mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("download-progress", eventName, percentage, downloadSpeed);
+      }
+    };
+    const tooLarge = () => new EdenCacheError("EDEN_CACHE_TOO_LARGE", `The download is larger than EmuSAK's limit of ${maxBytes} bytes.`, { maxBytes });
+
+    ipcMain.on("cancel-download", onCancel);
+    try {
+      const response = await this.fetch(url.href, { signal: controller.signal });
+      if (response.status === 404) {
+        throw new EdenCacheError("EDEN_NO_SHARED_SHADERS", "Nobody has shared Eden shaders of this game for this graphics card and Eden version yet.");
+      }
+      if (!response.ok) {
+        throw new EdenCacheError("FETCH_FAILED", `The Eden shader server answered ${response.status} ${response.statusText}.`, { status: response.status });
+      }
+
+      const declaredLength = Number(response.headers.get("content-length")) || 0;
+      if (declaredLength > maxBytes) {
+        controller.abort();
+        throw tooLarge();
+      }
+
+      const chunks: Buffer[] = [];
+      let received = 0;
+      let lastEmittedEventTimestamp = 0;
+      const startTime = Date.now();
+      await new Promise<void>((resolve, reject) => {
+        response.body.on("data", (chunk: Buffer) => {
+          received += chunk.length;
+          if (received > maxBytes) {
+            controller.abort();
+            reject(tooLarge());
+            return;
+          }
+
+          chunks.push(chunk);
+          const now = Date.now();
+          if (now - lastEmittedEventTimestamp >= 200) {
+            lastEmittedEventTimestamp = now;
+            const percentage = declaredLength > 0 ? Math.min(received / declaredLength * 100, 100) : 0;
+            sendProgress(percentage.toFixed(2), +(received / Math.max(now - startTime, 1) / 1024).toFixed(2));
+          }
+        });
+        response.body.on("error", reject);
+        response.body.on("end", () => resolve());
+      });
+
+      sendProgress("100.00", 0);
+      return Buffer.concat(chunks, received);
+    } catch (error) {
+      if (cancelled) {
+        throw new EdenCacheError("CANCELLED", "The download was cancelled.");
+      }
+      throw error;
+    } finally {
+      ipcMain.removeListener("cancel-download", onCancel);
+    }
+  }
+
+  public async postEdenShaderUpload(body: BodyInit, headers: HeadersInit = null) {
+    return this.post(EDEN_HTTP_PATHS.UPLOAD, body, headers, this.edenShaderRepositoryUrl);
+  }
+
+  public async postEdenShaders(body: PostShadersBody) {
+    return this.postJSON("/", { ...body, shaderType: "eden" }, this.edenShaderRepositoryUrl);
   }
 
   public async getLatestApplicationVersion() {
