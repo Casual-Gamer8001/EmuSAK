@@ -186,7 +186,9 @@ const EdenShadersSection = ({ titleId, dataPath }: IEdenShadersSectionProps) => 
         )
       }
       {
-        game?.unsupportedVersion !== null && game?.unsupportedVersion !== undefined && (
+        // Skipped when the computer warning above already names the same unreadable version.
+        game?.unsupportedVersion !== null && game?.unsupportedVersion !== undefined
+          && !(pc && !pc.found && pc.unsupportedVersion === game.unsupportedVersion) && (
           <Alert severity="warning" sx={{ mt: 2 }}>
             {fillPlaceholders(t("edenVersionUnsupported"), { version: `${game.unsupportedVersion}` })}
           </Alert>
