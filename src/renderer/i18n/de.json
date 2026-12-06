@@ -156,7 +156,7 @@
   "SHADER_BUILDER_FAILED": "Das Erstellen der Shader ist fehlgeschlagen: {message}",
   "SHADER_EXPORT_FAIL": "EmuSAK konnte deine Shader nicht zum Teilen vorbereiten.",
   "shaderList": "Geteilte Shader",
-  "shaderListIntro": "Alle Spiele, für die die EmuSAK-Community Shader geteilt hat. Jeder Cache zeigt, wie viele Shader er enthält und welche Cache-Version er hat. Der hervorgehobene Cache ist der, den EmuSAK für dich herunterlädt. Er passt zur Cache-Version deines Ryubing, wann immer es einen Cache dafür gibt. Ist kein Cache hervorgehoben, gibt es noch keinen, den EmuSAK für dich herunterladen kann.",
+  "shaderListIntro": "Alle Spiele, für die die EmuSAK-Community Shader geteilt hat. Jeder Cache zeigt, wie viele Shader er enthält und welche Cache-Version er hat. Der hervorgehobene Cache ist der, den EmuSAK für dich herunterlädt: der Haupt-Cache des Spiels, wann immer dein Ryubing ihn lesen kann, sonst der für die Cache-Version deines Ryubing. Ist kein Cache hervorgehoben, gibt es noch keinen, den EmuSAK für dich herunterladen kann.",
   "shaderListIntroOtherEmulator": "Alle Spiele, für die die EmuSAK-Community Shader geteilt hat, mit der Anzahl der Shader und der Cache-Version jedes Caches. Diese Caches funktionieren nur in Ryujinx und Ryubing, daher lädt EmuSAK sie für {emulator} nicht herunter. {emulator} erstellt seinen eigenen Shader-Cache, während du spielst.",
   "shaderListSummary": "{games} Spiele, {caches} Caches",
   "shaderListLastShare": "Zuletzt geteilt: {date}",

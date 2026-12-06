@@ -80,7 +80,7 @@ Download `EmuSAK-<version>-arm64.dmg` on an Apple Silicon (M1 or newer) Mac.
 * List your game library
 * Download, share, and merge shader caches through the community backend
 * Download and share Eden shaders as well, on a server of their own: Eden can only use shaders made for the same kind of graphics card, driver and Eden version, so each game has a separate shared cache for each of those, and EmuSAK downloads the one that fits your computer
-* Browse every game the community has shared shaders for, with each cache's shader count and cache version, from the **Shared shaders** button at the top. The cache EmuSAK would download for you is highlighted: the one for your Ryubing's cache version whenever there is one. With an Eden configuration selected, the list shows the shared Eden shaders instead, and highlights the cache for your graphics card and Eden version
+* Browse every game the community has shared shaders for, with each cache's shader count and cache version, from the **Shared shaders** button at the top. The cache EmuSAK would download for you is highlighted: the game's main cache whenever your Ryubing can read it, otherwise the one for your Ryubing's cache version. Ryubing rebuilds a downloaded cache for its own version the first time the game starts, so the main cache works whatever version it was made with. With an Eden configuration selected, the list shows the shared Eden shaders instead, and highlights the cache for your graphics card and Eden version
 * Build a game's shaders from your own game files, so Ryubing compiles far fewer shaders while you play
 * Use shader cache variant metadata when different Ryujinx/Ryubing cache formats are available
 * Set custom game titles and covers
