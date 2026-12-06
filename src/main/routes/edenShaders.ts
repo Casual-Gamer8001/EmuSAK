@@ -7,9 +7,10 @@ import FormData from "form-data";
 import type { BodyInit } from "node-fetch";
 import HttpService from "../services/HttpService";
 import EShopMetaService from "../services/EShopMetaService";
-import { getEdenFamilyShaderRoots, getShaderDir } from "../emulatorPaths";
+import { assertSafeTitleId, getEdenFamilyDefaultShaderRoot, getEdenFamilyShaderRoots } from "../emulatorPaths";
 import {
   EDEN_CACHE_FILE_NAME,
+  EDEN_CACHE_HEADER_SIZE,
   EdenCacheError,
   EdenCache,
   EdenFullStamp,
@@ -22,11 +23,13 @@ import {
   edenPoolLabel,
   edenReadableLength,
   isEdenCacheError,
+  isSupportedEdenCacheVersion,
   maxEdenShaderCount,
   parseEdenCache,
   parseEdenPoolKey,
   planEdenInstall,
   readEdenCache,
+  readEdenCacheVersion,
   readEdenCacheZip,
   writeEdenCacheZip
 } from "../eden/edenCache";
@@ -134,28 +137,31 @@ const readCacheFile = async (filePath: string): Promise<Buffer | null> => {
   return data;
 };
 
-const gameCachePath = (dataPath: string, titleId: string) => path.join(getShaderDir("eden", dataPath, titleId), EDEN_CACHE_FILE_NAME);
+type ShaderFolder = "current" | "legacy";
 
-type CacheFile = { titleId: string, filePath: string, mtimeMs: number, size: number };
+// A game's cache in a shader folder. Eden names a game's folder after its title ID in lowercase hex.
+const gameCachePath = (shaderRoot: string, titleId: string) => path.join(shaderRoot, titleId.toLowerCase(), EDEN_CACHE_FILE_NAME);
+
+type CacheFile = { titleId: string, filePath: string, mtimeMs: number, size: number, folder: ShaderFolder };
 
 // Every game cache in an Eden data folder, in both the current and the old shader folder, newest first.
 const listEdenCacheFiles = async (dataPath: string): Promise<CacheFile[]> => {
-  const { current, legacy } = getEdenFamilyShaderRoots(dataPath);
+  const roots = getEdenFamilyShaderRoots(dataPath);
   const files: CacheFile[] = [];
-  for (const root of [current, legacy]) {
+  for (const folder of ["current", "legacy"] as ShaderFolder[]) {
     let names: string[];
     try {
-      names = await fs.readdir(root);
+      names = await fs.readdir(roots[folder]);
     } catch {
       continue;
     }
 
     for (const name of names) {
       if (!TITLE_ID_PATTERN.test(name)) continue;
-      const filePath = path.join(root, name, EDEN_CACHE_FILE_NAME);
+      const filePath = path.join(roots[folder], name, EDEN_CACHE_FILE_NAME);
       try {
         const stat = await fs.stat(filePath);
-        if (stat.isFile()) files.push({ titleId: name.toUpperCase(), filePath, mtimeMs: stat.mtimeMs, size: stat.size });
+        if (stat.isFile()) files.push({ titleId: name.toUpperCase(), filePath, mtimeMs: stat.mtimeMs, size: stat.size, folder });
       } catch {
         // No cache for this game.
       }
@@ -164,15 +170,57 @@ const listEdenCacheFiles = async (dataPath: string): Promise<CacheFile[]> => {
   return files.sort((left, right) => right.mtimeMs - left.mtimeMs);
 };
 
-type PcStamp = { stamp: EdenFullStamp | null, titleId?: string, unsupportedVersion?: number };
+// The cache version in a cache file's header, or null when the file can't be read or isn't an Eden cache.
+const readCacheFileVersion = async (filePath: string): Promise<number | null> => {
+  const handle = await fsp.open(filePath, "r").catch((): null => null);
+  if (!handle) return null;
+  try {
+    const header = Buffer.alloc(EDEN_CACHE_HEADER_SIZE);
+    const { bytesRead } = await handle.read(header, 0, header.length, 0);
+    return readEdenCacheVersion(header.subarray(0, bytesRead));
+  } catch {
+    return null;
+  } finally {
+    await handle.close().catch((): void => undefined);
+  }
+};
 
-// The stamp Eden on this computer gives the graphics shaders it builds: that of the newest graphics shader in the cache
-// Eden wrote last. Any game's cache will do, so a player can get shaders for a game before playing it. Only caches of
-// the newest cache's version count, as Eden would delete those of another version.
+// Eden moved its shader caches from <data>/shader to <cache>/shader before cache version 18 came, so a cache of version
+// 18 or later in the old folder wasn't written there by Eden, and no Eden reads it there.
+const FIRST_CURRENT_FOLDER_ONLY_VERSION = 18;
+
+type ShaderRoot = { files: CacheFile[], shaderRoot: string, newest: { folder: ShaderFolder, version: number } | null };
+
+// The shader folder the Eden in use reads: Eden 0.2 and older read <data>/shader, newer builds <cache>/shader, and nothing
+// moves the old folder, so it is the folder of the cache Eden wrote last. The cache version can't tell, as the first
+// builds that use <cache>/shader still wrote version 17. Without a cache, the folder the installed Eden created.
+const findShaderRoot = async (dataPath: string): Promise<ShaderRoot> => {
+  const files = await listEdenCacheFiles(dataPath);
+  for (const file of files) {
+    const version = await readCacheFileVersion(file.filePath);
+    if (version === null || (file.folder === "legacy" && version >= FIRST_CURRENT_FOLDER_ONLY_VERSION)) continue;
+    return { files, shaderRoot: getEdenFamilyShaderRoots(dataPath)[file.folder], newest: { folder: file.folder, version } };
+  }
+  return { files, shaderRoot: getEdenFamilyDefaultShaderRoot(dataPath), newest: null };
+};
+
+// A game's shader folder that the Eden in use reads (see findShaderRoot), for the game page's shader folder button.
+export const getEdenGameShaderDir = async (dataPath: string, titleId: string) =>
+  path.resolve((await findShaderRoot(dataPath)).shaderRoot, assertSafeTitleId(titleId).toLowerCase());
+
+// shaderRoot: the shader folder the Eden in use reads, which holds every game cache EmuSAK reads or writes for it.
+type PcStamp = { stamp: EdenFullStamp | null, titleId?: string, unsupportedVersion?: number, shaderRoot: string };
+
+// The stamp Eden on this computer gives the graphics shaders it builds: that of the newest graphics shader in the newest
+// cache of the shader folder Eden uses (see findShaderRoot). Any game's cache will do, so a player can get shaders for a
+// game before playing it. Only caches of the newest cache's version count, as Eden would delete those of another version.
 const findPcStamp = async (dataPath: string): Promise<PcStamp> => {
-  let newestVersion: number | null = null;
-  for (const file of await listEdenCacheFiles(dataPath)) {
-    if (file.size > MAX_EDEN_CACHE_BYTES) continue;
+  const { files, shaderRoot, newest } = await findShaderRoot(dataPath);
+  if (!newest) return { stamp: null, shaderRoot };
+  if (!isSupportedEdenCacheVersion(newest.version)) return { stamp: null, unsupportedVersion: newest.version, shaderRoot };
+
+  for (const file of files) {
+    if (file.folder !== newest.folder || file.size > MAX_EDEN_CACHE_BYTES) continue;
     let data: Buffer;
     try {
       data = await fs.readFile(file.filePath);
@@ -181,17 +229,11 @@ const findPcStamp = async (dataPath: string): Promise<PcStamp> => {
     }
 
     const cache = parseEdenCache(data, MAX_RECORDS);
-    if (cache.errorCode === "INVALID_EDEN_CACHE") continue;
-    if (newestVersion === null) {
-      newestVersion = cache.version;
-      if (cache.errorCode === "EDEN_CACHE_VERSION_UNSUPPORTED") return { stamp: null, unsupportedVersion: cache.version };
-    }
-    if (cache.version !== newestVersion) continue;
-
+    if (cache.version !== newest.version) continue;
     const stamp = edenCacheStamp(cache);
-    if (stamp) return { stamp, titleId: file.titleId };
+    if (stamp) return { stamp, titleId: file.titleId, shaderRoot };
   }
-  return { stamp: null };
+  return { stamp: null, shaderRoot };
 };
 
 const describePcStamp = ({ stamp, titleId, unsupportedVersion }: PcStamp): EdenPcStamp => {
@@ -210,7 +252,7 @@ const describePcStamp = ({ stamp, titleId, unsupportedVersion }: PcStamp): EdenP
 
 export const getEdenPcStamp = async (dataPath: string): Promise<EdenPcStamp> => describePcStamp(await findPcStamp(dataPath));
 
-const readGameCacheStatus = async (titleId: string, dataPath: string, pc: EdenPcStamp): Promise<EdenGameCacheStatus> => {
+const readGameCacheStatus = async (cachePath: string, pc: EdenPcStamp): Promise<EdenGameCacheStatus> => {
   const status: EdenGameCacheStatus = {
     exists: false,
     cacheVersion: null,
@@ -232,7 +274,7 @@ const readGameCacheStatus = async (titleId: string, dataPath: string, pc: EdenPc
 
   let data: Buffer | null;
   try {
-    data = await readCacheFile(gameCachePath(dataPath, titleId));
+    data = await readCacheFile(cachePath);
   } catch (error) {
     if (isEdenCacheError(error) && error.code === "EDEN_CACHE_TOO_LARGE") {
       return { ...status, exists: true, tooLarge: true };
@@ -278,12 +320,14 @@ const readGameCacheStatus = async (titleId: string, dataPath: string, pc: EdenPc
   return status;
 };
 
-// What the game page shows about a game's Eden shaders: its cache, the pool of this computer and whether Eden runs.
+// What the game page shows about a game's Eden shaders: its cache in the shader folder the Eden in use reads, the pool of
+// this computer and whether Eden runs.
 export const getEdenShaderStatus = async (titleId: string, dataPath: string): Promise<EdenShaderStatus | EdenFailure> => {
   try {
     const id = normalizeTitleId(titleId);
-    const [pc, edenRunning] = await Promise.all([getEdenPcStamp(dataPath), isEdenRunning()]);
-    const game = await readGameCacheStatus(id, dataPath, pc);
+    const [pcStamp, edenRunning] = await Promise.all([findPcStamp(dataPath), isEdenRunning()]);
+    const pc = describePcStamp(pcStamp);
+    const game = await readGameCacheStatus(gameCachePath(pcStamp.shaderRoot, id), pc);
     return { titleId: id, game, pc, edenRunning };
   } catch (error) {
     return failure(error);
@@ -401,8 +445,8 @@ const checkGameCacheVersion = (existing: Buffer | null, stamp: EdenFullStamp) =>
 };
 
 // Downloads the cache of this computer's pool for a game and adds the shaders the game's cache doesn't have yet, each
-// stamped with this computer's driver, so Eden loads them. Never while Eden runs. Eden's driver cache
-// (vulkan_pipelines.bin) is left alone.
+// stamped with this computer's driver, so Eden loads them. The game's cache is the one in the shader folder the Eden in
+// use reads. Never while Eden runs. Eden's driver cache (vulkan_pipelines.bin) is left alone.
 export const installEdenShaders = async (mainWindow: BrowserWindow, ...args: installEdenShadersProps): Promise<EdenInstallResult> => {
   const [titleId, dataPath, eventName] = args;
   try {
@@ -414,8 +458,8 @@ export const installEdenShaders = async (mainWindow: BrowserWindow, ...args: ins
     const pc = await findPcStamp(dataPath);
     if (!pc.stamp) throw noPcStamp(pc);
     const { stamp } = pc;
-    const shaderDir = getShaderDir("eden", dataPath, id);
-    const cachePath = path.join(shaderDir, EDEN_CACHE_FILE_NAME);
+    const cachePath = gameCachePath(pc.shaderRoot, id);
+    const shaderDir = path.dirname(cachePath);
     checkGameCacheVersion(await readCacheFile(cachePath), stamp);
 
     const zip = await HttpService.downloadEdenShaderZip(edenPoolKey(stamp), id, mainWindow, eventName, MAX_DOWNLOAD_BYTES);
@@ -467,14 +511,16 @@ const readReply = async (response: { json: () => Promise<unknown> }): Promise<Se
 const replyDetails = (status: number, statusText: string, reply: ServerReply) =>
   `${status} - ${reply.error || statusText}${reply.message ? `: ${reply.message}` : ""}`;
 
-// Shares a game's Eden shaders with the Eden shader server: the readable records of the game's cache (a damaged end is
-// left out) that belong to its pool, plus its compute shaders, each once, as a clean vulkan.bin alone in a ZIP.
+// Shares a game's Eden shaders with the Eden shader server: the readable records of the game's cache in the shader
+// folder the Eden in use reads (a damaged end is left out) that belong to its pool, plus its compute shaders, each once,
+// as a clean vulkan.bin alone in a ZIP.
 export const shareEdenShaders = async (...args: shareEdenShadersProps): Promise<EdenShareResult> => {
   const [titleId, dataPath, expectedPoolKey] = args;
   let zipPath: string | null = null;
   try {
     const id = normalizeTitleId(titleId);
-    const data = await readCacheFile(gameCachePath(dataPath, id));
+    const { shaderRoot } = await findShaderRoot(dataPath);
+    const data = await readCacheFile(gameCachePath(shaderRoot, id));
     if (!data || data.length === 0) {
       throw new EdenCacheError("EDEN_NO_GAME_CACHE", "This game has no Eden shader cache yet.");
     }

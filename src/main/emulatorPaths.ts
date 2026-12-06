@@ -71,6 +71,14 @@ const isDirectory = (dir: string) => {
   }
 };
 
+// Each Eden version reads only one of the two shader folders. The Eden shader routes (routes/edenShaders.ts) tell which
+// from the caches Eden wrote. Without a cache to go by, this is the folder the installed Eden created: the old one only
+// when the new one doesn't exist.
+export const getEdenFamilyDefaultShaderRoot = (dataRoot: string) => {
+  const { current, legacy } = getEdenFamilyShaderRoots(dataRoot);
+  return isDirectory(legacy) && !isDirectory(current) ? legacy : current;
+};
+
 export const getShaderDir = (kind: EmulatorKind, dataRoot: string, titleId: string) => {
   const id = assertSafeTitleId(titleId).toLowerCase();
 
@@ -78,11 +86,7 @@ export const getShaderDir = (kind: EmulatorKind, dataRoot: string, titleId: stri
     return path.resolve(dataRoot, "games", id, "cache", "shader");
   }
 
-  // Prefer the folder that already holds this game's cache, then the layout the installed version created.
-  const { current, legacy } = getEdenFamilyShaderRoots(dataRoot);
-  if (isDirectory(path.join(current, id))) return path.resolve(current, id);
-  if (isDirectory(path.join(legacy, id))) return path.resolve(legacy, id);
-  return path.resolve(isDirectory(legacy) && !isDirectory(current) ? legacy : current, id);
+  return path.resolve(getEdenFamilyDefaultShaderRoot(dataRoot), id);
 };
 
 export const getModsDir = (kind: EmulatorKind, dataRoot: string, titleId: string) => {
