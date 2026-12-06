@@ -13,7 +13,7 @@ Please include enough detail to reproduce the issue: what you did, what happened
 
 ## Supported versions
 
-Security fixes are applied to the latest release. Please confirm you are on the most recent build from the [releases page](https://github.com/Casual-Gamer8001/RyuSAK/releases/latest) before reporting.
+Security fixes are applied to the latest release. Please confirm you are on the most recent build from the [releases page](https://github.com/Casual-Gamer8001/EmuSAK/releases/latest) before reporting.
 
 ## Scope
 

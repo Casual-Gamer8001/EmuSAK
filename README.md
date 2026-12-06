@@ -2,9 +2,9 @@
 
 *Formerly RyuSAK.*
 
-![showDownloads](https://img.shields.io/github/downloads/Casual-Gamer8001/RyuSAK/total?style=for-the-badge)
-![showVersion](https://img.shields.io/github/v/release/Casual-Gamer8001/RyuSAK?style=for-the-badge)
-![showLicense](https://img.shields.io/github/license/Casual-Gamer8001/RyuSAK?style=for-the-badge)
+![showDownloads](https://img.shields.io/github/downloads/Casual-Gamer8001/EmuSAK/total?style=for-the-badge)
+![showVersion](https://img.shields.io/github/v/release/Casual-Gamer8001/EmuSAK?style=for-the-badge)
+![showLicense](https://img.shields.io/github/license/Casual-Gamer8001/EmuSAK?style=for-the-badge)
 
 <p align="center">
   <img width="80%" alt="screenshot" src="screenshot.png" />
@@ -18,7 +18,7 @@ In an effort to keep Nintendo from fondling my booty cheeks. Product keys and fi
 Your settings, configurations and shortcuts carry over, and in-app updates keep working. The program and the Windows and Steam Deck downloads keep the RyuSAK name for now (`RyuSAK.exe`, `RyuSAK-<version>-Setup.exe`, `RyuSAK-<version>-steamdeck-linux-x64.zip`), because older versions look for those names when they update themselves.
 
 ## Installation
-Download EmuSAK from the [latest release](https://github.com/Casual-Gamer8001/RyuSAK/releases/latest).
+Download EmuSAK from the [latest release](https://github.com/Casual-Gamer8001/EmuSAK/releases/latest).
 
 ### Windows
 Download `RyuSAK-<version>-Setup.exe`. The setup wizard asks whether you want a standard install or a portable install before you choose the install folder.
@@ -121,7 +121,7 @@ The builder is a small .NET program in `shaderbuilder/`. It uses Ryubing's own s
 ## Reporting issues & test results
 This is a community-driven fork, so anyone can help. Every report stays verifiable because the templates ask for the exact version, platform, and logs.
 
-Open an issue from the [**New issue**](https://github.com/Casual-Gamer8001/RyuSAK/issues/new/choose) page and pick a template:
+Open an issue from the [**New issue**](https://github.com/Casual-Gamer8001/EmuSAK/issues/new/choose) page and pick a template:
 
 - **Bug report** when something is broken or behaving incorrectly.
 - **Build test report** when you've installed a build and want to tell us whether it works on your hardware. This is especially valuable for **macOS** and **Steam Deck**, which the maintainers may not be able to test directly, and it's how we confirm a build is good before promoting it to a full release.
