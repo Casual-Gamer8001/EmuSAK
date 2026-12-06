@@ -1,36 +1,35 @@
 name: Feature request
-description: Suggest an idea or improvement for EmuSAK
+description: Suggest an idea for EmuSAK
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for suggesting an improvement to this community build of EmuSAK.
+        Thanks for the idea!
   - type: textarea
     id: problem
     attributes:
-      label: Is your feature request related to a problem?
-      description: A clear description of the problem. For example "I'm always frustrated when ...".
+      label: What problem would it solve?
+      description: For example "It always bugs me when ...".
     validations:
       required: false
   - type: textarea
     id: solution
     attributes:
-      label: Describe the solution you'd like
-      description: A clear description of what you want to happen.
+      label: What would you like EmuSAK to do?
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives you've considered
-      description: Any alternative solutions or features you've considered.
+      label: Anything you've tried instead?
+      description: Other ways around the problem, or other ideas you had.
     validations:
       required: false
   - type: textarea
     id: context
     attributes:
-      label: Additional context
-      description: Any other context or screenshots about the feature request.
+      label: Anything else
+      description: Screenshots, links or other details.
     validations:
       required: false

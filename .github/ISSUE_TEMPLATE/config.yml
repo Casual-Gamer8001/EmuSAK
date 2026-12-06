@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Support and general questions (Discord)
+  - name: Questions and help (Discord)
     url: https://discord.gg/kKKFmnaZyc
-    about: Please ask for help and general questions on Discord rather than opening an issue.
-  - name: Latest release and downloads
+    about: Questions and help go in the Discord, not in an issue.
+  - name: Newest release and downloads
     url: https://github.com/Casual-Gamer8001/EmuSAK/releases/latest
-    about: Download the newest EmuSAK build for Windows, Steam Deck / Linux, and macOS.
+    about: Download the newest EmuSAK for Windows, Steam Deck / Linux and macOS.

@@ -1,20 +1,20 @@
-# Security Policy
+# Security
 
-## Reporting a vulnerability
+## Reporting a security problem
 
-Please **do not open a public issue** for security problems — a public report can put users at risk before a fix is available.
+Please don't open a public issue for a security problem. Everyone can read issues, so that can put people at risk before there's a fix.
 
-Report privately through either channel:
+Report it privately instead:
 
-- **GitHub private vulnerability reporting** (preferred): open the repository's **Security** tab and click **Report a vulnerability**. This creates a private advisory visible only to the maintainers.
-- **Discord**: message a maintainer privately on the [community Discord](https://discord.gg/kKKFmnaZyc).
+- On GitHub: open this repository's **Security** tab and click **Report a vulnerability**. Only I can see these reports.
+- On Discord: send me a private message on the [EmuSAK Discord](https://discord.gg/kKKFmnaZyc).
 
-Please include enough detail to reproduce the issue: what you did, what happened, the EmuSAK version, your operating system, and any relevant logs. A maintainer will acknowledge the report, investigate, and coordinate a fix and disclosure with you.
+Tell me what you did, what happened, your EmuSAK version and your operating system, and attach any logs that help. I'll reply as soon as I can and work out a fix with you before anything about it goes public.
 
 ## Supported versions
 
-Security fixes are applied to the latest release. Please confirm you are on the most recent build from the [releases page](https://github.com/Casual-Gamer8001/EmuSAK/releases/latest) before reporting.
+Fixes go into the newest release, so please check that you're on the latest build from the [releases page](https://github.com/Casual-Gamer8001/EmuSAK/releases/latest) first.
 
-## Scope
+## What's covered
 
-EmuSAK is a community fork and does not distribute Nintendo firmware, keys, or copyrighted game content. Reports about the EmuSAK application, its in-app updater, or its shader-cache backend are in scope.
+EmuSAK doesn't come with Nintendo firmware, keys or games. Reports about the EmuSAK app, its updater and its shader servers are all welcome.
