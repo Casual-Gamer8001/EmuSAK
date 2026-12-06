@@ -101,5 +101,5 @@ body:
     attributes:
       label: Before submitting
       options:
-        - label: I downloaded this build from the official Casual-Gamer8001/RyuSAK releases or CI artifacts
+        - label: I downloaded this build from the official Casual-Gamer8001/EmuSAK releases or CI artifacts
           required: true

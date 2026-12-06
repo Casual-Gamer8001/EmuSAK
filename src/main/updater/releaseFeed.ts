@@ -1,6 +1,6 @@
 import semver from "semver";
 
-export const RELEASES_PAGE_URL = "https://github.com/Casual-Gamer8001/RyuSAK/releases/latest";
+export const RELEASES_PAGE_URL = "https://github.com/Casual-Gamer8001/EmuSAK/releases/latest";
 
 export interface ReleaseAsset {
   name: string;

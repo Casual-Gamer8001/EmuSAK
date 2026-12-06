@@ -144,7 +144,7 @@ const createWindow = (): void => {
       mainWindow.webContents.send("force-manual-update-prompt");
     }
     else if (hasSquirrelUpdater && !isDev && process.platform === "win32") {
-      const feed = `https://update.electronjs.org/Casual-Gamer8001/RyuSAK/${process.platform}-${process.arch}/${app.getVersion()}`;
+      const feed = `https://update.electronjs.org/Casual-Gamer8001/EmuSAK/${process.platform}-${process.arch}/${app.getVersion()}`;
 
       autoUpdater.setFeedURL({
         url: feed

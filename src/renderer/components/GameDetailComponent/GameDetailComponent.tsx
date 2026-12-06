@@ -151,7 +151,7 @@ const GameDetailComponent = () => {
     ];
     if (currentVersion) fields.push(["ryusak-version", currentVersion]);
     const query = fields.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
-    return `https://github.com/Casual-Gamer8001/RyuSAK/issues/new?${query}`;
+    return `https://github.com/Casual-Gamer8001/EmuSAK/issues/new?${query}`;
   };
 
   const handleReportFaultyShaderClick = async () => {

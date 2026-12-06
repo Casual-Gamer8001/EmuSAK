@@ -3,7 +3,7 @@
     "productName": "EmuSAK",
     "version": "1.8.0",
     "description": "EmuSAK (formerly RyuSAK)",
-    "repository": "https://github.com/Casual-Gamer8001/RyuSAK",
+    "repository": "https://github.com/Casual-Gamer8001/EmuSAK",
     "main": ".webpack/main",
     "scripts": {
         "start": "electron-forge start",

@@ -40,7 +40,7 @@ export enum EDEN_HTTP_PATHS {
 
 export enum OTHER_URLS {
   // The release list, not GitHub's "Latest" release: see pickNewestRelease in updater/releaseFeed.ts.
-  RELEASE_INFO            = "https://api.github.com/repos/Casual-Gamer8001/RyuSAK/releases?per_page=10",
+  RELEASE_INFO            = "https://api.github.com/repos/Casual-Gamer8001/EmuSAK/releases?per_page=10",
   COMPAT_CSV              = "https://git.ryujinx.app/projects/Ryubing/raw/branch/master/docs/compatibility.csv",
   ESHOP_DATA              = "https://ryusak-shader-backend.azurewebsites.net/metadata/titles.US.en.json",
   GAME_BANANA_SEARCH_GAME = "https://api.gamebanana.com/Core/List/Like?itemtype=Game&field=name&match={match}",
