@@ -156,7 +156,7 @@
   "SHADER_BUILDER_FAILED": "生成着色器失败：{message}",
   "SHADER_EXPORT_FAIL": "EmuSAK 无法准备要共享的着色器。",
   "shaderList": "共享着色器",
-  "shaderListIntro": "EmuSAK 社区共享过着色器的所有游戏。每个缓存都会显示其着色器数量和缓存版本。突出显示的缓存就是 EmuSAK 会为你下载的缓存；只要有适合你的 Ryubing 缓存版本的缓存，就会选它。如果没有突出显示的缓存，说明目前还没有 EmuSAK 可以为你下载的缓存。",
+  "shaderListIntro": "EmuSAK 社区共享过着色器的所有游戏。每个缓存都会显示其着色器数量和缓存版本。突出显示的缓存就是 EmuSAK 会为你下载的缓存：只要你的 Ryubing 能读取，就选游戏的主缓存；否则选适合你的 Ryubing 缓存版本的缓存。如果没有突出显示的缓存，说明目前还没有 EmuSAK 可以为你下载的缓存。",
   "shaderListIntroOtherEmulator": "EmuSAK 社区共享过着色器的所有游戏，以及每个缓存的着色器数量和缓存版本。这些缓存只适用于 Ryujinx 和 Ryubing，因此 EmuSAK 不会为 {emulator} 下载它们；{emulator} 会在你游戏时生成自己的着色器缓存。",
   "shaderListSummary": "{games} 个游戏，{caches} 个缓存",
   "shaderListLastShare": "上次共享：{date}",

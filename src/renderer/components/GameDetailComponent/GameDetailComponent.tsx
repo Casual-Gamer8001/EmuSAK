@@ -26,6 +26,7 @@ import BuildIcon from "@mui/icons-material/Build";
 import { useLocation, useNavigate } from "react-router-dom";
 import { fillPlaceholders, invokeIpc } from "../../utils";
 import { EMULATOR_LABELS, normalizeKind, supportsCompatibilityData, supportsEdenShaderSharing, supportsShaderSharing } from "../../../emulators";
+import { ryubingDownloadCacheKey } from "../../../shaderCacheKeys";
 import EdenShadersSection from "./EdenShadersSection";
 
 interface IGameDetailProps {
@@ -355,11 +356,13 @@ const GameDetailComponent = () => {
     return null;
   }
 
-  // A game without a shader cache of its own gets the cache for the version the user's Ryubing writes now,
-  // the one the shared shaders list highlights.
-  const downloadCacheKey = localShaderCacheKey || newestShaderCacheKey;
-  const matchingShaderVariant = downloadCacheKey ? ryujinxShaderVariants?.[metaData.id]?.[downloadCacheKey] : null;
-  const hasShaderVariants = Object.keys(ryujinxShaderVariants?.[metaData.id] || {}).length > 0;
+  // A game without a shader cache of its own goes by the version the user's Ryubing writes now, the one the shared
+  // shaders list highlights. The game's main cache wins whenever it's in the same format as that version.
+  const gameShaderVariants = ryujinxShaderVariants?.[metaData.id] || {};
+  const mainShaderCacheKey = Object.values(gameShaderVariants).find(variant => variant.isDefault)?.cacheKey;
+  const downloadCacheKey = ryubingDownloadCacheKey(mainShaderCacheKey, localShaderCacheKey || newestShaderCacheKey);
+  const matchingShaderVariant = downloadCacheKey ? gameShaderVariants[downloadCacheKey] : null;
+  const hasShaderVariants = Object.keys(gameShaderVariants).length > 0;
   const shouldShowLaunchGameForShadersReminder = !localShaderCacheKey && !matchingShaderVariant && hasShaderVariants && !ryujinxShaders[metaData.id];
   const ryusakShadersCount = matchingShaderVariant?.shaderCount || ryujinxShaders[metaData.id] || 0;
   const ryusakShadersPath = matchingShaderVariant?.path;

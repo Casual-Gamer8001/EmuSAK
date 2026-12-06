@@ -156,7 +156,7 @@
   "SHADER_BUILDER_FAILED": "Shader oluşturma başarısız oldu: {message}",
   "SHADER_EXPORT_FAIL": "EmuSAK shader'larınızı paylaşım için hazırlayamadı.",
   "shaderList": "Paylaşılan shader'lar",
-  "shaderListIntro": "EmuSAK topluluğunun shader paylaştığı tüm oyunlar. Her önbellek kaç shader içerdiğini ve önbellek sürümünü gösterir. Vurgulanan önbellek, EmuSAK'ın sizin için indireceği önbellektir; Ryubing'inizin önbellek sürümü için bir önbellek varsa o vurgulanır. Hiçbir önbellek vurgulanmamışsa, EmuSAK'ın sizin için indirebileceği bir önbellek henüz yok.",
+  "shaderListIntro": "EmuSAK topluluğunun shader paylaştığı tüm oyunlar. Her önbellek kaç shader içerdiğini ve önbellek sürümünü gösterir. Vurgulanan önbellek, EmuSAK'ın sizin için indireceği önbellektir: Ryubing'iniz okuyabildiği sürece oyunun ana önbelleği, aksi halde Ryubing'inizin önbellek sürümüne ait olan. Hiçbir önbellek vurgulanmamışsa, EmuSAK'ın sizin için indirebileceği bir önbellek henüz yok.",
   "shaderListIntroOtherEmulator": "EmuSAK topluluğunun shader paylaştığı tüm oyunlar ve her önbelleğin shader sayısı ile önbellek sürümü. Bu önbellekler yalnızca Ryujinx ve Ryubing'de çalışır, bu yüzden EmuSAK bunları {emulator} için indirmez; {emulator} siz oynarken kendi shader önbelleğini oluşturur.",
   "shaderListSummary": "{games} oyun, {caches} önbellek",
   "shaderListLastShare": "Son paylaşım: {date}",

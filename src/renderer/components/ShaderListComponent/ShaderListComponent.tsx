@@ -41,6 +41,7 @@ import {
   RyusakShaderVariants
 } from "../../../types";
 import { EMULATOR_LABELS, kindOf, supportsEdenShaderSharing, supportsShaderSharing } from "../../../emulators";
+import { ryubingDownloadCacheKey } from "../../../shaderCacheKeys";
 import type { EdenShaderIndexState } from "../../actions/edenShaders.action";
 
 const coverRepositoryUrl = "https://ryusak-shader-backend.azurewebsites.net/covers";
@@ -352,20 +353,22 @@ const ShaderListComponent = () => {
   };
 
   // The same choice the game's page makes: the version of the game's own cache on this computer, otherwise the version
-  // the user's Ryubing writes now.
+  // the user's Ryubing writes now, with the game's main cache winning whenever it's in the same format.
   const yourCacheKey = (game: ListedGame) => localCacheKeys.byTitle[game.id] || localCacheKeys.newest;
   // The Ryubing caches only work in Ryujinx and Ryubing, so the list marks none of them for other emulators.
   const getsSharedShaders = supportsShaderSharing(emulator);
-  // The cache the game's Download button gets: the one for that version, or the game's main cache when there's none.
-  // None when the game has neither, which is when the button is turned off. For Eden, the cache for the graphics cards
-  // and Eden version this computer's newest Eden cache was made for, and none when there isn't one.
+  // The cache the game's Download button gets: the game's main cache, or the one for that version when the main cache is
+  // in another format, or the main cache again when there's none for that version. None when the game has neither,
+  // which is when the button is turned off. For Eden, the cache for the graphics cards and Eden version this computer's
+  // newest Eden cache was made for, and none when there isn't one.
   const cacheYouGet = (game: ListedGame) => {
     if (edenMode) {
       return edenPcStamp?.found ? game.caches.find(cache => cache.key === edenPcStamp.poolKey) || null : null;
     }
     if (!getsSharedShaders) return null;
-    const key = yourCacheKey(game);
-    return (key ? game.caches.find(cache => cache.key === key) : undefined) || game.caches.find(cache => cache.isDefault) || null;
+    const mainCache = game.caches.find(cache => cache.isDefault) || null;
+    const key = ryubingDownloadCacheKey(mainCache?.key, yourCacheKey(game));
+    return (key ? game.caches.find(cache => cache.key === key) : undefined) || mainCache;
   };
   const yourVersion = localCacheKeys.newest ? versionOfCacheKey(localCacheKeys.newest) : null;
 

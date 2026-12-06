@@ -156,7 +156,7 @@
   "SHADER_BUILDER_FAILED": "Building shaders failed: {message}",
   "SHADER_EXPORT_FAIL": "EmuSAK could not prepare your shaders for sharing.",
   "shaderList": "Shared shaders",
-  "shaderListIntro": "Every game the EmuSAK community has shared shaders for. Each cache shows how many shaders it has and its cache version. The highlighted cache is the one EmuSAK downloads for you, which matches your Ryubing's cache version whenever there's a cache for it. If no cache is highlighted, there's none EmuSAK can download for you yet.",
+  "shaderListIntro": "Every game the EmuSAK community has shared shaders for. Each cache shows how many shaders it has and its cache version. The highlighted cache is the one EmuSAK downloads for you: the game's main cache whenever your Ryubing can read it, otherwise the one for your Ryubing's cache version. If no cache is highlighted, there's none EmuSAK can download for you yet.",
   "shaderListIntroOtherEmulator": "Every game the EmuSAK community has shared shaders for, with how many shaders each cache has and its cache version. These caches only work in Ryujinx and Ryubing, so EmuSAK doesn't download them for {emulator}, which builds its own shader cache as you play.",
   "shaderListSummary": "{games} games, {caches} caches",
   "shaderListLastShare": "Last share: {date}",
