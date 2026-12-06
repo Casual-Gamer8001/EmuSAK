@@ -12,21 +12,28 @@ import {
   scanGames
 } from "../emulatorPaths";
 
+// Ryubing keeps its data in a "Ryujinx" folder (AppDataManager in Ryubing). On macOS that's in Application Support;
+// Ryubing moved it there from ~/.config/Ryujinx and leaves a link at the old place, so both are checked.
 export const getRyujinxPath = (): string => {
   if (process.platform === "win32") {
     return path.resolve(app.getPath("appData"), "Ryujinx");
   }
 
   const home = app.getPath("home");
-  const linuxCandidates = [
-    path.resolve(home, ".var", "app", "org.ryujinx.Ryujinx", "config", "Ryujinx"),
-    path.resolve(home, ".var", "app", "org.ryubing.Ryubing", "config", "Ryujinx"),
-    path.resolve(home, ".var", "app", "org.ryubing.Ryubing", "config", "Ryubing"),
-    path.resolve(home, ".config", "Ryujinx"),
-    path.resolve(home, ".config", "Ryubing")
-  ];
+  const candidates = process.platform === "darwin"
+    ? [
+      path.resolve(app.getPath("appData"), "Ryujinx"),
+      path.resolve(home, ".config", "Ryujinx")
+    ]
+    : [
+      path.resolve(home, ".var", "app", "org.ryujinx.Ryujinx", "config", "Ryujinx"),
+      path.resolve(home, ".var", "app", "org.ryubing.Ryubing", "config", "Ryujinx"),
+      path.resolve(home, ".var", "app", "org.ryubing.Ryubing", "config", "Ryubing"),
+      path.resolve(home, ".config", "Ryujinx"),
+      path.resolve(home, ".config", "Ryubing")
+    ];
 
-  return linuxCandidates.find(candidate => fs.existsSync(candidate)) || linuxCandidates[0];
+  return candidates.find(candidate => fs.existsSync(candidate)) || candidates[0];
 };
 
 export const getDefaultEmulatorDataPath = (emulator?: EmulatorKind): string =>

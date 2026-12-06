@@ -51,7 +51,7 @@ If you already added RyuSAK to Steam, that shortcut keeps working.
    - macOS 15 and newer: try to open it, then go to **System Settings > Privacy & Security** and click **Open Anyway**.
    - macOS 14 and older: right-click EmuSAK in Applications, choose **Open**, then **Open** again.
    - If it says the app is damaged, run `xattr -cr /Applications/EmuSAK.app` in Terminal and try again.
-3. EmuSAK doesn't find Ryubing's folder on a Mac by itself yet. Use **Add additional configuration** and pick `~/Library/Application Support/Ryujinx` (press Cmd+Shift+G in the picker to type the path).
+3. EmuSAK versions after 1.8.0 find Ryubing's folder (`~/Library/Application Support/Ryujinx`) by themselves. On 1.8.0, or if yours is somewhere else, use **Add additional configuration** and pick it (press Cmd+Shift+G in the picker to type the path).
 
 I can't test the Mac build myself, so if you try it, a [build test report](https://github.com/Casual-Gamer8001/EmuSAK/issues/new?template=build_test_report.yml) helps a lot.
 
