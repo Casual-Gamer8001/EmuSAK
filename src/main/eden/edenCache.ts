@@ -142,6 +142,11 @@ export const isEdenCacheError = (error: unknown): error is EdenCacheError =>
   error instanceof EdenCacheError || (typeof error === "object" && error !== null && (error as Error).name === "EdenCacheError");
 
 export const isSupportedEdenCacheVersion = (version: number | null) => version !== null && SUPPORTED_EDEN_CACHE_VERSIONS.indexOf(version) >= 0;
+// The cache version in the header of a vulkan.bin (its first EDEN_CACHE_HEADER_SIZE bytes are enough), or null when the
+// data isn't an Eden cache.
+export const readEdenCacheVersion = (data: Buffer) => (data.length >= EDEN_CACHE_HEADER_SIZE && data.subarray(0, EDEN_CACHE_MAGIC.length).equals(EDEN_CACHE_MAGIC)
+  ? data.readUInt32LE(8)
+  : null);
 export const edenHasDriverStamp = (version: number) => version >= 18;
 export const edenGraphicsKeySize = (version: number) => STATE_OFFSET + (edenHasDriverStamp(version) ? 1008 : 1000);
 export const edenFeatureMask = (version: number) => (edenHasDriverStamp(version) ? (0x3f | (1 << 20)) >>> 0 : 0x3f);
