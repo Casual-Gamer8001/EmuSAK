@@ -59,6 +59,7 @@ body:
       description: Check everything that worked. Leave the rest unchecked if it failed or you didn't try it.
       options:
         - label: The app opened
+        - label: It found my emulator's folder by itself, without "Add additional configuration"
         - label: It found my games
         - label: I could download shaders
         - label: I could share shaders
