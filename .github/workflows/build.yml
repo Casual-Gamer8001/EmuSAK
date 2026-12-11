@@ -200,6 +200,42 @@ jobs:
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --strict "$APP" || true
 
+      - name: Check that EmuSAK finds Ryubing's folder
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          BIN="out/EmuSAK-darwin-arm64/EmuSAK.app/Contents/MacOS/RyuSAK"
+          NEW="$HOME/Library/Application Support/Ryujinx"
+          OLD="$HOME/.config/Ryujinx"
+          # The folder EmuSAK picks, from its --print-ryubing-folder check (stopped after 60 seconds if it hangs).
+          picked() {
+            perl -e 'alarm 60; exec @ARGV' "$BIN" --print-ryubing-folder > /tmp/emusak-folder.log 2>&1 || true
+            sed -n 's/^RYUBING_FOLDER=//p' /tmp/emusak-folder.log | tail -n 1
+          }
+          expect_pick() {
+            local got
+            got="$(picked)"
+            if [ "$got" != "$2" ]; then
+              echo "$1: EmuSAK picked '$got' instead of '$2'. Its output:"
+              cat /tmp/emusak-folder.log
+              exit 1
+            fi
+            echo "ok, $1: $got"
+          }
+          if [ -e "$NEW" ] || [ -e "$OLD" ] || [ -L "$OLD" ]; then
+            echo "This Mac already has a Ryubing folder, so the check can't run."
+            exit 1
+          fi
+          expect_pick "no Ryubing folder yet" "$NEW"
+          mkdir -p "$OLD"
+          expect_pick "only the old ~/.config/Ryujinx" "$OLD"
+          rm -rf "$OLD"
+          # Ryubing keeps its folder in Application Support and leaves a link to it at the old place.
+          mkdir -p "$NEW"
+          ln -s "$NEW" "$OLD"
+          expect_pick "Ryubing's folder and its link" "$NEW"
+          rm -rf "$OLD" "$NEW"
+
       - name: Verify bundle and launch smoke test
         run: |
           set -uo pipefail
