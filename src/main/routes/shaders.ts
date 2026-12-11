@@ -8,6 +8,7 @@ import { Buffer } from "buffer";
 import FormData from "form-data";
 import { MirrorUploadResponse, EmulatorKind, LocalShaderCacheKeys } from "../../types";
 import { exportShadersForSharing } from "./shaderBuilder";
+import { extractShaderCacheZip } from "../shaderCacheZip";
 import { scanGames } from "../emulatorPaths";
 import { normalizeKind, supportsShaderSharing } from "../../emulators";
 
@@ -128,9 +129,11 @@ export const installShaders = async (mainWindow: BrowserWindow, ...args: install
     return null;
   }
 
-  const shaderCacheZip = new zip(shaderCacheZipPath);
-  shaderCacheZip.extractAllTo(shaderCacheDir, true);
-  await fs.unlink(shaderCacheZipPath);
+  try {
+    await extractShaderCacheZip(shaderCacheZipPath, shaderCacheDir);
+  } finally {
+    await fs.remove(shaderCacheZipPath);
+  }
 
   return true;
 };
