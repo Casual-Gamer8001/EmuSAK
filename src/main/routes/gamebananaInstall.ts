@@ -16,10 +16,29 @@ export const getModsPath = (...args: getModsPathProps) => {
   return getModsDir(normalizeKind(emulator), dataPath, titleId);
 };
 
-const sanitizePathSegment = (value: string) => Array.from(value)
-  .map(char => (char.charCodeAt(0) < 32 || /[<>:"/\\|?*]/.test(char)) ? "_" : char)
-  .join("")
-  .trim() || "GameBanana Mod";
+// A folder or file name EmuSAK creates from text a mod brings (its file name, or a folder in its archive). Characters
+// Windows forbids become "_", and the spaces and dots Windows drops from the end of a name go too. What is left must be
+// a real name, never "." or "..": a folder named ".. " in an archive would otherwise become "..", one level up, the
+// folder that holds every game's mods. Anything else gets the fallback name.
+const sanitizePathSegment = (value: string, fallback = "GameBanana Mod") => {
+  let cleaned = Array.from(value)
+    .map(char => (char.charCodeAt(0) < 32 || /[<>:"/\\|?*]/.test(char)) ? "_" : char)
+    .join("");
+  let previous: string;
+  do {
+    previous = cleaned;
+    cleaned = cleaned.trim().replace(/[. ]+$/, "");
+  } while (cleaned !== previous);
+  return cleaned === "" ? fallback : cleaned;
+};
+
+// Mods are only ever installed in a folder of their own inside the game's mod folder.
+const assertModFolder = (targetDir: string, destination: string) => {
+  const relative = path.relative(path.resolve(targetDir), path.resolve(destination));
+  if (!relative || path.isAbsolute(relative) || relative.split(path.sep)[0] === "..") {
+    throw new Error(`${manualInstallGuidance} Its files would not land in a folder of their own inside this game's mod folder.`);
+  }
+};
 
 const manualInstallGuidance = "This mod may still be compatible with the game, but EmuSAK could not auto-install it safely. Please download it from GameBanana and follow the mod author's manual install instructions.";
 
@@ -105,6 +124,7 @@ const installPatchFiles = async (files: string[], targetDir: string, modFolderNa
   const patchFiles = files.filter(file => file.toLowerCase().endsWith(".pchtxt"));
   if (patchFiles.length === 0) return false;
 
+  assertModFolder(targetDir, path.join(targetDir, modFolderName));
   const exefsDir = path.join(targetDir, modFolderName, "exefs");
   await fs.ensureDir(exefsDir);
 
@@ -138,7 +158,7 @@ const findLayoutCandidates = (files: string[], extractDir: string, titleId: stri
     const rootNameLower = rootName?.toLowerCase();
     const hasTitleId = sourceRootLowerParts.includes(titleIdLower);
     const shouldWrap = sourceRootParts.length === 0 || rootNameLower === titleIdLower;
-    const destinationName = shouldWrap ? modFolderName : sanitizePathSegment(rootName);
+    const destinationName = shouldWrap ? modFolderName : sanitizePathSegment(rootName, modFolderName);
     const key = sourceRoot.toLowerCase();
     const candidate = candidates.get(key) || {
       sourceRoot,
@@ -171,6 +191,7 @@ const installRecognizedModLayout = async (extractDir: string, titleId: string, t
     }
 
     const destination = path.join(targetDir, bestCandidate.destinationName);
+    assertModFolder(targetDir, destination);
     await copyDirectoryContents(bestCandidate.sourceRoot, destination);
     return destination;
   }
@@ -224,6 +245,7 @@ export const installGameBananaMod = async (mainWindow: BrowserWindow, ...args: i
     }
 
     if (extension === ".pchtxt") {
+      assertModFolder(targetDir, path.join(targetDir, modFolderName));
       const exefsDir = path.join(targetDir, modFolderName, "exefs");
       await fs.ensureDir(exefsDir);
       await fs.copy(downloadPath, path.join(exefsDir, path.basename(file.name)), { overwrite: true });
