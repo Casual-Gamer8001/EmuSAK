@@ -8,7 +8,7 @@ import { Buffer } from "buffer";
 import FormData from "form-data";
 import { MirrorUploadResponse, EmulatorKind, LocalShaderCacheKeys } from "../../types";
 import { exportShadersForSharing } from "./shaderBuilder";
-import { extractShaderCacheZip } from "../shaderCacheZip";
+import { installDownloadedShaderCache } from "../shaderCacheZip";
 import { scanGames } from "../emulatorPaths";
 import { normalizeKind, supportsShaderSharing } from "../../emulators";
 
@@ -115,26 +115,16 @@ export const getShaderCacheKeys = async (dataPath: string, emulator?: EmulatorKi
 export const installShaders = async (mainWindow: BrowserWindow, ...args: installShadersProps): Promise<boolean> => {
   const [titleId, dataPath, shaderPath] = args;
 
-  const shaderCacheDir = path.resolve(dataPath, "games", titleId.toLowerCase(), "cache", "shader");
-  await fs.ensureDir(shaderCacheDir);
-  await fs.emptyDir(shaderCacheDir);
+  const gameCacheDir = path.resolve(dataPath, "games", titleId.toLowerCase(), "cache");
+  const installed = await installDownloadedShaderCache(path.resolve(gameCacheDir, "shader"),
+    zipPath => HttpService.getShadersZipWithProgress(titleId, zipPath, mainWindow, shaderPath));
 
-  // The downloaded cache replaces everything, including shaders RyuSAK built, so their record goes too.
-  await fs.remove(path.resolve(shaderCacheDir, "..", "ryusak-built.json"));
-
-  const shaderCacheZipPath = path.resolve(shaderCacheDir, `${titleId}.zip`);
-  const result = await HttpService.getShadersZipWithProgress(titleId, shaderCacheZipPath, mainWindow, shaderPath);
-
-  if (!result) {
+  if (!installed) {
     return null;
   }
 
-  try {
-    await extractShaderCacheZip(shaderCacheZipPath, shaderCacheDir);
-  } finally {
-    await fs.remove(shaderCacheZipPath);
-  }
-
+  // The downloaded cache replaces everything, including shaders RyuSAK built, so their record goes too.
+  await fs.remove(path.resolve(gameCacheDir, "ryusak-built.json"));
   return true;
 };
 

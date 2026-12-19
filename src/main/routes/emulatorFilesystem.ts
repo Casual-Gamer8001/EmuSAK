@@ -11,6 +11,7 @@ import {
   resolveEdenFamilyDataRoot,
   scanGames
 } from "../emulatorPaths";
+import { recoverShaderCacheReplaces } from "../shaderCacheZip";
 
 // Ryubing keeps its data in a "Ryujinx" folder (AppDataManager in Ryubing). On macOS that's in Application Support;
 // Ryubing moved it there from ~/.config/Ryujinx and leaves a link at the old place, so both are checked.
@@ -41,7 +42,10 @@ export const getDefaultEmulatorDataPath = (emulator?: EmulatorKind): string =>
 
 export const scanGamesForConfig = async (dataPath: string, emulator?: EmulatorKind): Promise<RyusakEmulatorGames> => {
   try {
-    return await scanGames(normalizeKind(emulator), dataPath);
+    const kind = normalizeKind(emulator);
+    const games = await scanGames(kind, dataPath);
+    if (!isEdenFamily(kind)) recoverShaderCacheReplaces(dataPath, games);
+    return games;
   } catch(e) {
     return [];
   }

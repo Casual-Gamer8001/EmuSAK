@@ -6,9 +6,13 @@ import https from "https";
 import httpsProxyAgent from "https-proxy-agent";
 import fs from "fs-extra";
 import path from "path";
+import { pipeline } from "stream";
+import { promisify } from "util";
 import { MirrorDirMeta, PostShadersBody, RyusakGameNames, RyusakShaders, RyusakShaderVariants, GameBananaSearchGameResult, GameBananaSearchModResult, GameBananaFile, EdenShaderVariants } from "../../types";
 import { getPlatformAssetPattern, pickNewestRelease } from "../updater/releaseFeed";
 import { EdenCacheError } from "../eden/edenCache";
+
+const pipelineAsync = promisify(pipeline);
 
 const USER_AGENT = `RyuSAK/${app.getVersion()}`;
 const SHADER_REPOSITORY_URL = "https://ryusak-shader-backend.azurewebsites.net/";
@@ -160,45 +164,55 @@ class HttpService {
     return this.postJSON("/", body, this.shaderRepositoryUrl);
   }
 
+  // Downloads to destPath with progress events and the cancel button. Resolves destPath once the whole file is written,
+  // or null when the server answers with an error, the player cancels, or the download or the disk fails; a partial
+  // file is removed. An error page is never saved as the file.
   public async getWithProgress(path: string, destPath: string, mainWindow: BrowserWindow, eventName: string, baseUrl = SHADER_REPOSITORY_URL) {
     const url = new URL(path, baseUrl);
-    const fileStream = fs.createWriteStream(destPath);
     const controller = new AbortController();
+    // Listening before the request goes out, so a cancel also stops a download still waiting for the server.
+    const onCancel = (_: unknown, abortKey: string) => {
+      if (abortKey === eventName) controller.abort();
+    };
+    ipcMain.on("cancel-download", onCancel);
 
-    const response = await this.fetch(url.href, {
-      signal: controller.signal
-    });
+    try {
+      const response = await this.fetch(url.href, {
+        signal: controller.signal
+      });
 
-    let chunkLength = 0;
-    let lastEmittedEventTimestamp = 0;
-    const contentLength = +(response.headers.get("content-length"));
-    const startTime = Date.now();
+      if (!response.ok) {
+        return null;
+      }
 
-    ipcMain.on("cancel-download", async (_, abortKey: string) => {
-      if (abortKey !== eventName) return;
-      fileStream.close();
-      await fs.unlink(destPath).catch(() => null);
-      controller.abort();
-    });
+      let chunkLength = 0;
+      let lastEmittedEventTimestamp = 0;
+      const contentLength = +(response.headers.get("content-length"));
+      const startTime = Date.now();
 
-    return new Promise((resolve, reject) => {
-      response.body.pipe(fileStream);
-      response.body.on("error", reject);
-      response.body.on("data", (chunk) => {
+      response.body.on("data", (chunk: Buffer) => {
         chunkLength += chunk.length;
         const percentage = chunkLength / contentLength * 100;
         const currentTimestamp = +new Date();
         const timeRange = currentTimestamp - startTime;
         const downloadSpeed = chunkLength / timeRange / 1024;
 
-        // Throttle event to 1 time every 100ms
-        if (currentTimestamp - lastEmittedEventTimestamp >= 200) {
+        // Throttle event to 1 time every 200ms
+        if (currentTimestamp - lastEmittedEventTimestamp >= 200 && !mainWindow.isDestroyed()) {
           mainWindow.webContents.send("download-progress", eventName, percentage.toFixed(2), +downloadSpeed.toFixed(2));
           lastEmittedEventTimestamp = currentTimestamp;
         }
       });
-      fileStream.on("finish", () => resolve(destPath));
-    }).catch(() => null);
+
+      // pipeline closes both ends when either fails: a cancel, a dropped connection or a full disk.
+      await pipelineAsync(response.body, fs.createWriteStream(destPath));
+      return destPath;
+    } catch {
+      await fs.remove(destPath).catch(() => null);
+      return null;
+    } finally {
+      ipcMain.removeListener("cancel-download", onCancel);
+    }
   }
 
   public async getShadersZipWithProgress(titleId: string, destPath: string, mainWindow: BrowserWindow, shaderPath?: string) {

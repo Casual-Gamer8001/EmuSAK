@@ -70,7 +70,7 @@ I can't test the Mac build myself, so if you try it, a [build test report](https
 </p>
 
 ## Ryubing shaders
-Open a game and click **Download shaders** to get its shared cache. Close Ryubing first.
+Open a game and click **Download shaders** to get its shared cache. Close Ryubing first. The downloaded cache replaces yours only once all of it has arrived, so if the download fails or you cancel it, your cache stays as it was.
 
 EmuSAK downloads the game's main cache even when your own cache came from an older Ryubing version. Ryubing rebuilds downloaded shaders for its own version the first time the game starts, so the version doesn't have to match.
 
