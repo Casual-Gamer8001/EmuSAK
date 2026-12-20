@@ -36,9 +36,9 @@ import {
   EShopTitleMeta,
   LocalShaderCacheKeys,
   LS_KEYS,
-  RyusakGameNames,
-  RyusakShaderVariant,
-  RyusakShaderVariants
+  EmusakGameNames,
+  EmusakShaderVariant,
+  EmusakShaderVariants
 } from "../../../types";
 import { EMULATOR_LABELS, kindOf, supportsEdenShaderSharing, supportsShaderSharing } from "../../../emulators";
 import { ryubingDownloadCacheKey } from "../../../shaderCacheKeys";
@@ -56,7 +56,7 @@ type SortOrder = "name" | "shaders" | "recent";
 type ListedCache = {
   key: string;
   count: number;
-  // null when the cache was shared before RyuSAK recorded cache versions. For Eden, the pool's label.
+  // null when the cache was shared before the server recorded cache versions. For Eden, the pool's label.
   version: string | null;
   isDefault: boolean;
   updatedAt: string | null;
@@ -118,7 +118,7 @@ const toIsoDate = (value?: string | null) => {
   return Number.isFinite(time) ? new Date(time).toISOString() : null;
 };
 
-const cacheVersion = (variant: RyusakShaderVariant) => {
+const cacheVersion = (variant: EmusakShaderVariant) => {
   const codeGenVersion = variant.cacheMetadata?.shared?.codeGenVersion;
   return codeGenVersion === undefined || codeGenVersion === null ? null : String(codeGenVersion);
 };
@@ -133,7 +133,7 @@ const buildGames = <T extends SharedCacheVariant>(
   variants: { [titleId: string]: { [cacheKey: string]: T } },
   versionOf: (variant: T) => string | null,
   metas: Record<string, EShopTitleMeta>,
-  serverNames: RyusakGameNames
+  serverNames: EmusakGameNames
 ): ListedGame[] =>
   Object.entries(variants || {}).flatMap(([key, caches]) => {
     const id = key.toUpperCase();
@@ -212,14 +212,14 @@ const ShaderListComponent = () => {
     edenShaderIndex,
     refreshEdenShaderIndexAction
   ] = useStore(state => [
-    state.ryujinxShaderVariants as RyusakShaderVariants,
+    state.ryujinxShaderVariants as EmusakShaderVariants,
     state.refreshShaderIndexAction as () => Promise<void>,
     state.selectedConfig as EmulatorConfigMeta,
     state.edenShaderIndex as EdenShaderIndexState,
     state.refreshEdenShaderIndexAction as () => Promise<void>
   ]);
   const [metas, setMetas] = useState<Record<string, EShopTitleMeta>>({});
-  const [serverNames, setServerNames] = useState<RyusakGameNames>({});
+  const [serverNames, setServerNames] = useState<EmusakGameNames>({});
   const [libraryIds, setLibraryIds] = useState<Set<string>>(new Set());
   const [localCacheKeys, setLocalCacheKeys] = useState<LocalShaderCacheKeys>(noLocalCacheKeys);
   const [edenPcStamp, setEdenPcStamp] = useState<EdenPcStamp>(null);
@@ -241,7 +241,7 @@ const ShaderListComponent = () => {
 
   const loadNames = async (ids: string[], eden: boolean) => {
     const [names, resolved] = await Promise.all([
-      (eden ? invokeIpc("load-eden-game-names") : invokeIpc("load-game-names")).catch((): RyusakGameNames => ({})),
+      (eden ? invokeIpc("load-eden-game-names") : invokeIpc("load-game-names")).catch((): EmusakGameNames => ({})),
       Promise.all(ids.map(id => invokeIpc("build-metadata-from-titleId", id).catch((): EShopTitleMeta => null)))
     ]);
 

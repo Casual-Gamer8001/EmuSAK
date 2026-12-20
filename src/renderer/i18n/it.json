@@ -85,7 +85,7 @@
   "shaderInfo": "Gli shader sono piccoli programmi in esecuzione su una scheda grafica che sono responsabili del rendering della grafica come terreno, personaggi, esplosioni, erba, ecc. Poiché un PC non può eseguire direttamente gli shader, deve prima tradurli in un formato che il PC possa capire. Questo processo di traduzione consuma molto tempo, infatti: <br /><br />- Qualsiasi nuovo shaders che si incontra causerà una pausa nell'emulazione fino a quando la traduzione non sarà terminata, che causa stuttering e cali di FPS. Quando si carica un gioco per la prima volta, accadrà un sacco di traduzione. Giocando di più questo stuttering diminuisce rapidamente. <br /><br />- L'emulatore salverà tutti gli shader utilizzati da un gioco (ovvero li memorizzerà nella cache). Quando si avvia un gioco, l'emulatore impiegherà un po' di tempo a caricare quegli shader salvati per evitare che lo stuttering si ripeta",
   "shaderThreshold": "Ciò significa che potete condividere gli shader se il vostro numero di shader locali supera quello di EmuSAK di questo valore.",
   "localShadersCount": "Quantità di shaders Locali",
-  "ryusakShadersCount": "Quantità di shaders di EmuSAK",
+  "emusakShadersCount": "Quantità di shaders di EmuSAK",
   "dlShaders": "Scarica shaders",
   "reportFaultyShaderCache": "Segnala shader cache difettoso",
   "reportFaultyShaderCacheInfo": "Questo apre un rapporto precompilato su GitHub nel tuo browser. Descrivi cosa non va con questo shader cache, indica la tua versione di Ryubing e, se puoi, aggiungi uno screenshot e il log di Ryubing, poi invialo. Un manutentore lo verificherà e lo ripristinerà se confermato difettoso. È richiesto un account GitHub gratuito.",

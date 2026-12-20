@@ -1,5 +1,5 @@
 import { GetState, SetState } from "zustand/vanilla";
-import { RyusakShaders, RyusakShaderVariants, LS_KEYS, Settings } from "../../types";
+import { EmusakShaders, EmusakShaderVariants, LS_KEYS, Settings } from "../../types";
 import { IDownloadManager } from "./downloadManager.action";
 import useTranslation from "../i18n/I18nService";
 import { invokeIpc } from "../utils";
@@ -9,8 +9,8 @@ const { t } = useTranslation();
 interface IBootstrap {
   isAppInitialized: boolean;
   bootstrapError?: string;
-  ryujinxShaders: RyusakShaders;
-  ryujinxShaderVariants: RyusakShaderVariants;
+  ryujinxShaders: EmusakShaders;
+  ryujinxShaderVariants: EmusakShaderVariants;
   bootstrapAppAction: () => Promise<void>;
   latestVersion?: string;
   currentVersion?: string;

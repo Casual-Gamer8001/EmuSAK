@@ -8,13 +8,13 @@ import fs from "fs-extra";
 import path from "path";
 import { pipeline } from "stream";
 import { promisify } from "util";
-import { MirrorDirMeta, PostShadersBody, RyusakGameNames, RyusakShaders, RyusakShaderVariants, GameBananaSearchGameResult, GameBananaSearchModResult, GameBananaFile, EdenShaderVariants } from "../../types";
+import { MirrorDirMeta, PostShadersBody, EmusakGameNames, EmusakShaders, EmusakShaderVariants, GameBananaSearchGameResult, GameBananaSearchModResult, GameBananaFile, EdenShaderVariants } from "../../types";
 import { getPlatformAssetPattern, pickNewestRelease } from "../updater/releaseFeed";
 import { EdenCacheError } from "../eden/edenCache";
 
 const pipelineAsync = promisify(pipeline);
 
-const USER_AGENT = `RyuSAK/${app.getVersion()}`;
+const USER_AGENT = `EmuSAK/${app.getVersion()}`;
 const SHADER_REPOSITORY_URL = "https://ryusak-shader-backend.azurewebsites.net/";
 // Eden shaders have a server of their own. Eden caches only ever go to it, and Ryubing caches never do.
 const EDEN_SHADER_REPOSITORY_URL = "https://emusak-eden-shaders.azurewebsites.net/";
@@ -52,9 +52,9 @@ export enum OTHER_URLS {
   GAME_BANANA_MOD_FILES   = "https://api.gamebanana.com/Core/Item/Data?itemtype=Mod&itemid={id}&fields=name,Files().aFiles()",
 }
 
-// RYUSAK_UPDATE_FEED_URL points a packaged build at a local test feed when validating the updater. The feed can be a
-// release list or a single release.
-export const getReleaseFeedUrl = () => process.env.RYUSAK_UPDATE_FEED_URL || OTHER_URLS.RELEASE_INFO;
+// EMUSAK_UPDATE_FEED_URL (or its old name, RYUSAK_UPDATE_FEED_URL) points a packaged build at a local test feed when
+// validating the updater. The feed can be a release list or a single release.
+export const getReleaseFeedUrl = () => process.env.EMUSAK_UPDATE_FEED_URL || process.env.RYUSAK_UPDATE_FEED_URL || OTHER_URLS.RELEASE_INFO;
 
 class HttpService {
   private httpsAgent: https.Agent;
@@ -224,19 +224,19 @@ class HttpService {
     return this.getFromShaderRepository(this.useMacUrl
       ? HTTP_PATHS.SHADERS_LIST_MAC
       : HTTP_PATHS.SHADERS_LIST_PC
-    ) as Promise<RyusakShaders>;
+    ) as Promise<EmusakShaders>;
   }
 
   public async downloadRyujinxShaderVariants() {
     return this.getFromShaderRepository(this.useMacUrl
       ? HTTP_PATHS.SHADERS_VARIANTS_MAC
       : HTTP_PATHS.SHADERS_VARIANTS_PC
-    ).catch(() => ({})) as Promise<RyusakShaderVariants>;
+    ).catch(() => ({})) as Promise<EmusakShaderVariants>;
   }
 
   // Servers without a names list answer 404, which simply means no extra names.
   public async downloadGameNames() {
-    return this.getFromShaderRepository(HTTP_PATHS.GAME_NAMES).catch(() => ({})) as Promise<RyusakGameNames>;
+    return this.getFromShaderRepository(HTTP_PATHS.GAME_NAMES).catch(() => ({})) as Promise<EmusakGameNames>;
   }
 
   public async downloadCommunitySaveList() {
@@ -263,7 +263,7 @@ class HttpService {
   }
 
   public async downloadEdenShaderList() {
-    return this.getFromEdenShaderRepository(EDEN_HTTP_PATHS.SHADERS_LIST) as Promise<RyusakShaders>;
+    return this.getFromEdenShaderRepository(EDEN_HTTP_PATHS.SHADERS_LIST) as Promise<EmusakShaders>;
   }
 
   public async getEdenThreshold() {
@@ -277,7 +277,7 @@ class HttpService {
 
   // Servers without a names list answer 404, which simply means no extra names.
   public async downloadEdenGameNames() {
-    return this.getFromEdenShaderRepository(EDEN_HTTP_PATHS.GAME_NAMES).catch(() => ({})) as Promise<RyusakGameNames>;
+    return this.getFromEdenShaderRepository(EDEN_HTTP_PATHS.GAME_NAMES).catch(() => ({})) as Promise<EmusakGameNames>;
   }
 
   // Downloads the cache of one Eden pool for a game into memory, at most maxBytes, with the same progress events and

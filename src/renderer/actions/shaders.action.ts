@@ -9,7 +9,7 @@ import { fillPlaceholders, invokeIpc } from "../utils";
 export interface IShaders {
   needRefreshShaders: boolean,
   downloadShadersAction: (titleId: string, dataPath: string, shaderPath?: string) => void,
-  shareShaders: (titleId: string, dataPath: string, localShaderCount: number, ryusakCount: number) => void,
+  shareShaders: (titleId: string, dataPath: string, localShaderCount: number, emusakCount: number) => void,
   refreshShaderIndexAction: () => Promise<void>,
   buildShadersAction: (titleId: string, dataPath: string, gameName: string) => Promise<void>,
   removeBuiltShadersAction: (titleId: string, dataPath: string, builtCount: number) => Promise<void>,
@@ -92,7 +92,7 @@ const createShadersSlice = (set: SetState<IShaders>): IShaders => ({
     await useStore.getState().refreshShaderIndexAction();
     return set({ needRefreshShaders: !state.needRefreshShaders });
   },
-  shareShaders: async (titleId, dataPath, localShaderCount, ryusakCount) => {
+  shareShaders: async (titleId, dataPath, localShaderCount, emusakCount) => {
     const key = `ryu-share-${titleId}-${localShaderCount}`;
 
     if (localStorage.getItem(key)) {
@@ -126,7 +126,7 @@ const createShadersSlice = (set: SetState<IShaders>): IShaders => ({
 
     ipcRenderer.on("download-progress", onShadersShareProgress);
 
-    const result = await invokeIpc("share-shaders", titleId, dataPath, localShaderCount, ryusakCount);
+    const result = await invokeIpc("share-shaders", titleId, dataPath, localShaderCount, emusakCount);
     state.removeFileAction(dlManagerFilename);
     ipcRenderer.removeListener("download-progress", onShadersShareProgress);
 

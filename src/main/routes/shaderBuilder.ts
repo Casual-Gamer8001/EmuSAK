@@ -151,14 +151,14 @@ export const runShaderBuilder = async (mainWindow: BrowserWindow, ...args: runSh
   });
 };
 
-// Copies the game's shader cache, minus the shaders RyuSAK built, into a temporary folder for sharing.
+// Copies the game's shader cache, minus the shaders EmuSAK built, into a temporary folder for sharing.
 export const exportShadersForSharing = async (titleId: string, dataPath: string): Promise<string | null> => {
   const builder = await findShaderBuilder();
   if (!builder) {
     return null;
   }
 
-  const outputDir = path.join(app.getPath("temp"), `ryusak-share-${titleId}-${Date.now()}`);
+  const outputDir = path.join(app.getPath("temp"), `emusak-share-${titleId}-${Date.now()}`);
 
   return new Promise<string | null>((resolve) => {
     const child = spawn(builder, ["export", "--data", dataPath, "--title", titleId.toLowerCase(), "--out", outputDir, "--json"], {

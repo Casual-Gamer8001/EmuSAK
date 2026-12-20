@@ -1,5 +1,5 @@
 // Publishes the shader builder (shaderbuilder/RyuSAK.ShaderBuilder) as one self-contained file for the platform
-// RyuSAK is being packaged for. RyuSAK runs it to add shaders from the game files to Ryubing's shader cache.
+// EmuSAK is being packaged for. EmuSAK runs it to add shaders from the game files to Ryubing's shader cache.
 // Needs the .NET 10 SDK.
 //
 // Usage: node scripts/build-shader-builder.js [platform] [arch]   (also runs automatically when packaging)

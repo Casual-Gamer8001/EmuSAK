@@ -43,8 +43,8 @@ import {
   EdenShaderStatus,
   EdenShaderVariants,
   EdenShareResult,
-  RyusakGameNames,
-  RyusakShaders
+  EmusakGameNames,
+  EmusakShaders
 } from "../../types";
 
 export type installEdenShadersProps = [string, string, string];
@@ -649,7 +649,7 @@ export const loadEdenShaderIndex = async (): Promise<EdenShaderIndex> => {
       console.error("Unable to load the Eden shader index.", error);
       return null;
     }),
-    HttpService.downloadEdenShaderList().catch((): RyusakShaders => ({})),
+    HttpService.downloadEdenShaderList().catch((): EmusakShaders => ({})),
     HttpService.getEdenThreshold()
   ]);
 
@@ -661,4 +661,4 @@ export const loadEdenShaderIndex = async (): Promise<EdenShaderIndex> => {
   };
 };
 
-export const loadEdenGameNames = async (): Promise<RyusakGameNames> => HttpService.downloadEdenGameNames().catch(() => ({}));
+export const loadEdenGameNames = async (): Promise<EmusakGameNames> => HttpService.downloadEdenGameNames().catch(() => ({}));

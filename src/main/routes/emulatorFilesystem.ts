@@ -1,7 +1,7 @@
 import path from "path";
 import fs from "fs-extra";
 import { app, BrowserWindow, dialog } from "electron";
-import { EmulatorKind, RyusakEmulatorGames } from "../../types";
+import { EmulatorKind, EmusakEmulatorGames } from "../../types";
 import { EMULATOR_PROGRAM_NAMES, isEdenFamily, normalizeKind } from "../../emulators";
 import {
   deleteGameData,
@@ -40,7 +40,7 @@ export const getRyujinxPath = (): string => {
 export const getDefaultEmulatorDataPath = (emulator?: EmulatorKind): string =>
   isEdenFamily(normalizeKind(emulator)) ? getEdenFamilyGlobalDataDir() : getRyujinxPath();
 
-export const scanGamesForConfig = async (dataPath: string, emulator?: EmulatorKind): Promise<RyusakEmulatorGames> => {
+export const scanGamesForConfig = async (dataPath: string, emulator?: EmulatorKind): Promise<EmusakEmulatorGames> => {
   try {
     const kind = normalizeKind(emulator);
     const games = await scanGames(kind, dataPath);

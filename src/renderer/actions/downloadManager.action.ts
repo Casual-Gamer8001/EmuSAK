@@ -1,10 +1,10 @@
-import { RyusakDownload } from "../../types";
+import { EmusakDownload } from "../../types";
 import { GetState, SetState } from "zustand/vanilla";
 import useStore from "./state";
 
 export interface IDownloadManager {
-  dlManagerFiles: RyusakDownload[],
-  upsertFileAction: (file: RyusakDownload) => void,
+  dlManagerFiles: EmusakDownload[],
+  upsertFileAction: (file: EmusakDownload) => void,
   removeFileAction: (file: string) => void,
   updateFileProgress: (filename: string, eventKey: string, percentage: number, downloadSpeed?: number) => void,
 }

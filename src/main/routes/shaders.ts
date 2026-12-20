@@ -123,7 +123,7 @@ export const installShaders = async (mainWindow: BrowserWindow, ...args: install
     return null;
   }
 
-  // The downloaded cache replaces everything, including shaders RyuSAK built, so their record goes too.
+  // The downloaded cache replaces everything, including shaders EmuSAK built, so their record goes too.
   await fs.remove(path.resolve(gameCacheDir, "ryusak-built.json"));
   return true;
 };
@@ -134,9 +134,9 @@ export const shareShaders = async (mainWindow: BrowserWindow, ...args: shareShad
   const gameCacheDir = path.resolve(dataPath, "games", titleId.toLowerCase(), "cache");
   let shaderCacheDir = path.resolve(gameCacheDir, "shader");
   let exportDir: string = null;
-  const shaderCacheZipPath = path.resolve(app.getPath("temp"), `ryusak-${titleId}-${Date.now()}.zip`);
+  const shaderCacheZipPath = path.resolve(app.getPath("temp"), `emusak-${titleId}-${Date.now()}.zip`);
 
-  // Shaders RyuSAK built from the game files are only for this computer, so they are left out of shared caches.
+  // Shaders EmuSAK built from the game files are only for this computer, so they are left out of shared caches.
   if (await fs.pathExists(path.resolve(gameCacheDir, "ryusak-built.json"))) {
     exportDir = await exportShadersForSharing(titleId, dataPath);
     if (!exportDir) {

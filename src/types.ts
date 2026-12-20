@@ -25,11 +25,11 @@ export type PostShadersBody = {
   shaderType?: string
 };
 
-export type RyusakShaders = {
+export type EmusakShaders = {
   [key: string]: number;
 };
 
-export type RyusakShaderVariant = {
+export type EmusakShaderVariant = {
   shaderCount: number,
   cacheKey: string,
   isDefault: boolean,
@@ -39,14 +39,14 @@ export type RyusakShaderVariant = {
   cacheMetadata?: { shared?: { codeGenVersion?: number | null } | null } | null,
 };
 
-export type RyusakShaderVariants = {
+export type EmusakShaderVariants = {
   [titleId: string]: {
-    [cacheKey: string]: RyusakShaderVariant
+    [cacheKey: string]: EmusakShaderVariant
   };
 };
 
 // Game names the shader server keeps, by title ID. Its games page uses them before the eShop list.
-export type RyusakGameNames = {
+export type EmusakGameNames = {
   [titleId: string]: string;
 };
 
@@ -90,7 +90,7 @@ export type EdenShaderVariants = {
 export type EdenShaderIndex = {
   available: boolean,
   variants: EdenShaderVariants,
-  counts: RyusakShaders,
+  counts: EmusakShaders,
   threshold: number
 };
 
@@ -198,14 +198,14 @@ export enum LS_KEYS {
   LOCALE = "ryusak-locale"
 }
 
-export type RyusakEmulatorGames = string[];
+export type EmusakEmulatorGames = string[];
 
-export type RyusakEmulatorGame = {
+export type EmusakEmulatorGame = {
   title: string,
   img: string
 };
 
-export type RyusakDownload = {
+export type EmusakDownload = {
   filename: string,
   progress: number,
   downloadSpeed: number,

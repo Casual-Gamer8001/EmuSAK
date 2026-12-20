@@ -1,7 +1,7 @@
 import HttpService from "../services/HttpService";
 import electron from "electron";
 import { SYS_SETTINGS } from "../../index";
-import { RyusakGameNames, RyusakShaders, RyusakShaderVariants } from "../../types";
+import { EmusakGameNames, EmusakShaders, EmusakShaderVariants } from "../../types";
 
 const loadStartupResource = async <T>(name: string, promise: Promise<T>, fallback: T): Promise<T> => {
   try {
@@ -14,8 +14,8 @@ const loadStartupResource = async <T>(name: string, promise: Promise<T>, fallbac
 
 const loadComponentIpcHandler = async () => Promise.all([
   SYS_SETTINGS,
-  loadStartupResource<RyusakShaders>("ryujinx shader list", HttpService.downloadRyujinxShaderList(), {}),
-  loadStartupResource<RyusakShaderVariants>("ryujinx shader variants", HttpService.downloadRyujinxShaderVariants(), {}),
+  loadStartupResource<EmusakShaders>("ryujinx shader list", HttpService.downloadRyujinxShaderList(), {}),
+  loadStartupResource<EmusakShaderVariants>("ryujinx shader variants", HttpService.downloadRyujinxShaderVariants(), {}),
   HttpService.getLatestApplicationVersion(),
   electron.app.getVersion(),
   loadStartupResource<number>("shader threshold", HttpService.getThreshold(), -1),
@@ -24,6 +24,6 @@ const loadComponentIpcHandler = async () => Promise.all([
 
 export default loadComponentIpcHandler;
 
-export const loadShaderIndexIpcHandler = async () => loadStartupResource<RyusakShaders>("ryujinx shader list", HttpService.downloadRyujinxShaderList(), {});
-export const loadShaderVariantsIpcHandler = async () => loadStartupResource<RyusakShaderVariants>("ryujinx shader variants", HttpService.downloadRyujinxShaderVariants(), {});
-export const loadGameNamesIpcHandler = async () => loadStartupResource<RyusakGameNames>("game names", HttpService.downloadGameNames(), {});
+export const loadShaderIndexIpcHandler = async () => loadStartupResource<EmusakShaders>("ryujinx shader list", HttpService.downloadRyujinxShaderList(), {});
+export const loadShaderVariantsIpcHandler = async () => loadStartupResource<EmusakShaderVariants>("ryujinx shader variants", HttpService.downloadRyujinxShaderVariants(), {});
+export const loadGameNamesIpcHandler = async () => loadStartupResource<EmusakGameNames>("game names", HttpService.downloadGameNames(), {});

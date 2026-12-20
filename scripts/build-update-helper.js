@@ -1,6 +1,6 @@
 // Compiles the Windows update helper (updater/windows/RyuSAK.UpdateHelper.cs) with the C# compiler that ships
 // with .NET Framework 4, and writes a build receipt next to it (MDPro4 ships the same kind of receipt with its
-// helper). RyuSAK refuses to run a helper whose SHA-256 doesn't match the receipt.
+// helper). EmuSAK refuses to run a helper whose SHA-256 doesn't match the receipt.
 //
 // Usage: node scripts/build-update-helper.js   (also runs automatically when packaging for Windows)
 const { execFileSync } = require("child_process");

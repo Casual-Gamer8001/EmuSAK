@@ -13,7 +13,7 @@ Tell me what you did, what happened, your EmuSAK version and your operating syst
 
 ## Supported versions
 
-Fixes go into the newest release, so please check that you're on the latest build from the [releases page](https://github.com/Casual-Gamer8001/EmuSAK/releases/latest) first.
+Fixes go into the newest release, so please check that you're on the latest build from the [releases page](https://github.com/Casual-Gamer8001/EmuSAK/releases) first.
 
 ## What's covered
 

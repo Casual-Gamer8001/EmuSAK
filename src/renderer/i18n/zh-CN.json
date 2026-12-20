@@ -85,7 +85,7 @@
   "shaderInfo": "着色器是运行在显卡上的小程序，负责渲染地形、人物、爆炸、草等图形。由于 PC 不能直接执行 Switch 的着色器，它首先必须将它们转换为您的格式PC 可以理解。这个转换过程很耗时，你会从两个方面注意到它：<br /><br />- 遇到任何新的着色器都会导致模拟暂停，直到转换完成，这会导致卡顿和 FPS 下降。当您第一次加载游戏时，会发生很多转换。玩得越多，这种卡顿就会迅速减少。<br /><br />- 模拟器将保存游戏使用的任何着色器（AKA 它缓存他们）。当您启动游戏时，模拟器将需要一些时间来加载保存的着色器，以防止再次发生卡顿。",
   "shaderThreshold": "如果您的本地 Shader 计数超过 EmuSAK 的计数至少这个值，您可以共享着色器。",
   "localShadersCount": "本地着色器计数",
-  "ryusakShadersCount": "EmuSAK 着色器计数",
+  "emusakShadersCount": "EmuSAK 着色器计数",
   "dlShaders": "下载着色器",
   "reportFaultyShaderCache": "报告有问题的着色器缓存",
   "reportFaultyShaderCacheInfo": "这将在您的浏览器中打开一个 GitHub 上预填写的报告。请描述此着色器缓存的问题，填写您的 Ryubing 版本，如有可能再附上截图和 Ryubing 日志，然后提交。维护者会进行验证，如果确认有问题会将其回滚。提交需要一个免费的 GitHub 账户。",

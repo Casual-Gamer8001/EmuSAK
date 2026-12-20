@@ -20,7 +20,7 @@ if (DISCORD_ROLE_ID && !/^\d{17,20}$/.test(DISCORD_ROLE_ID)) fail('DISCORD_RELEA
 const releaseResponse = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases/tags/${TAG}`, {
   headers: {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'ryusak-release-announcer',
+    'User-Agent': 'emusak-release-announcer',
     ...(GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {}),
   },
 });

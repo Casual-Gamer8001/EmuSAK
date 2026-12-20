@@ -120,7 +120,7 @@
   "shaderInfo": "Shaders are small programs running on a graphics card that are responsible for rendering graphics like terrain, characters, explosions, grass etc. Since a PC cannot directly execute the Switch's shaders, it first has to translate them to a format your PC can understand. This translation process is time consuming and you'll notice it in two ways:<br /><br />- Any new shaders that are encountered will cause the emulation to pause until the translation is done, which causes stuttering and FPS drops. When you load a game for the first time a lot of translation will happen. By playing more this stuttering decreases rapidly.<br /><br />- The emulator will save any shaders a game uses (AKA it caches them). When you launch a game, the emulator will take some time loading saved shaders, to prevent the stuttering from happening again.",
   "shaderThreshold": "You can share Shaders if your local Shader count surpasses EmuSAK's count by at least this value.",
   "localShadersCount": "Local shader count",
-  "ryusakShadersCount": "EmuSAK shader count",
+  "emusakShadersCount": "EmuSAK shader count",
   "dlShaders": "Download shaders",
   "reportFaultyShaderCache": "Report faulty shader cache",
   "reportFaultyShaderCacheInfo": "This opens a pre-filled report on GitHub in your browser. Describe what goes wrong with this shader cache, add your Ryubing version and, if you can, a screenshot and Ryubing's log, then submit it. A maintainer will verify it and roll it back if it is confirmed faulty. A free GitHub account is required.",

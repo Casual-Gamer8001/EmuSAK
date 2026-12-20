@@ -364,9 +364,9 @@ const GameDetailComponent = () => {
   const matchingShaderVariant = downloadCacheKey ? gameShaderVariants[downloadCacheKey] : null;
   const hasShaderVariants = Object.keys(gameShaderVariants).length > 0;
   const shouldShowLaunchGameForShadersReminder = !localShaderCacheKey && !matchingShaderVariant && hasShaderVariants && !ryujinxShaders[metaData.id];
-  const ryusakShadersCount = matchingShaderVariant?.shaderCount || ryujinxShaders[metaData.id] || 0;
-  const ryusakShadersPath = matchingShaderVariant?.path;
-  // Shaders RyuSAK built from the game files stay on this computer, so they don't count towards sharing.
+  const emusakShadersCount = matchingShaderVariant?.shaderCount || ryujinxShaders[metaData.id] || 0;
+  const emusakShadersPath = matchingShaderVariant?.path;
+  // Shaders EmuSAK built from the game files stay on this computer, so they don't count towards sharing.
   const shareableShadersCount = Math.max(0, localShadersCount - builtShadersCount);
 
   const runShaderBuilderAction = async (action: () => Promise<void>) => {
@@ -535,8 +535,8 @@ const GameDetailComponent = () => {
                   <Button
                     variant="contained"
                     fullWidth
-                    disabled={threshold == -1 ? true : ((ryusakShadersCount + threshold) >= shareableShadersCount)}
-                    onClick={() => shareShaders(metaData.id, dataPath, shareableShadersCount, ryusakShadersCount)}
+                    disabled={threshold == -1 ? true : ((emusakShadersCount + threshold) >= shareableShadersCount)}
+                    onClick={() => shareShaders(metaData.id, dataPath, shareableShadersCount, emusakShadersCount)}
                   >
                     {threshold == -1 ? t("shaderUploadingUnavailable") : t("shareShaders")}
                   </Button>
@@ -548,18 +548,18 @@ const GameDetailComponent = () => {
 
             <GridWithVerticalSeparator item xs pl={2}>
               <Box>
-                <TwoLinesTitle variant="h6" align="center">{t("ryusakShadersCount")}</TwoLinesTitle>
+                <TwoLinesTitle variant="h6" align="center">{t("emusakShadersCount")}</TwoLinesTitle>
                 <p>
                   <Button style={{ pointerEvents: "none" }} variant="outlined" fullWidth>
-                    {ryusakShadersCount}
+                    {emusakShadersCount}
                   </Button>
                 </p>
                 <p>
                   <Button
                     variant="contained"
                     fullWidth
-                    disabled={ryusakShadersCount === 0}
-                    onClick={() => downloadShadersAction(metaData.id, dataPath, ryusakShadersPath)}
+                    disabled={emusakShadersCount === 0}
+                    onClick={() => downloadShadersAction(metaData.id, dataPath, emusakShadersPath)}
                   >
                     {t("dlShaders")}
                   </Button>
@@ -574,7 +574,7 @@ const GameDetailComponent = () => {
               variant="outlined"
               color="warning"
               fullWidth
-              disabled={ryusakShadersCount === 0}
+              disabled={emusakShadersCount === 0}
               startIcon={<BugReportIcon />}
             >
               {t("reportFaultyShaderCache")}

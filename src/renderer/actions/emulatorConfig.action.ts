@@ -1,6 +1,6 @@
 import { GetState, SetState } from "zustand/vanilla";
 import { IAlert } from "./alert.action";
-import { EmulatorConfigMeta, EmulatorKind, RyusakEmulatorGame, LS_KEYS } from "../../types";
+import { EmulatorConfigMeta, EmulatorKind, EmusakEmulatorGame, LS_KEYS } from "../../types";
 import Swal from "sweetalert2";
 import { i18n } from "../app";
 import { fillPlaceholders, invokeIpc } from "../utils";
@@ -18,7 +18,7 @@ export interface IEmulatorConfig {
   changeEmulatorConfigPathAction: (path: string) => void,
   createDefaultConfig: () => void;
   renameLegacyDefaultConfigsAction: () => void;
-  emulatorGames: RyusakEmulatorGame[];
+  emulatorGames: EmusakEmulatorGame[];
 }
 
 // Ryujinx keeps its original key so existing installs keep their selected configuration.
@@ -60,7 +60,7 @@ const isConfigFor = (config: EmulatorConfigMeta, emulator: EmulatorKind, path: s
 const emulatorConfig = (set: SetState<IEmulatorConfig>, get: GetState<Partial<IAlert & IEmulatorConfig>>): IEmulatorConfig => ({
   emulatorConfigs: configuredEmulators,
   currentEmulator: normalizeKind(localStorage.getItem(LS_KEYS.TAB)),
-  emulatorGames: [] as RyusakEmulatorGame[],
+  emulatorGames: [] as EmusakEmulatorGame[],
   selectedConfig: null as EmulatorConfigMeta,
   switchEmulatorAction: (emulator: EmulatorKind) => {
     if (emulator === get().currentEmulator) {

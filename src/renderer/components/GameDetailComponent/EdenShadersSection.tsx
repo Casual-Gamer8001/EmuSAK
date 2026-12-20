@@ -259,7 +259,7 @@ const EdenShadersSection = ({ titleId, dataPath }: IEdenShadersSectionProps) => 
 
         <GridWithVerticalSeparator item xs pl={2}>
           <Box>
-            <TwoLinesTitle variant="h6" align="center">{t("ryusakShadersCount")}</TwoLinesTitle>
+            <TwoLinesTitle variant="h6" align="center">{t("emusakShadersCount")}</TwoLinesTitle>
             <p>
               <Button style={{ pointerEvents: "none" }} variant="outlined" fullWidth>
                 {serverCount}

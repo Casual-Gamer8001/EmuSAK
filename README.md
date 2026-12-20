@@ -20,7 +20,7 @@ Questions and help go in the [Discord](https://discord.gg/kKKFmnaZyc).
 RyuSAK 1.7.3 updates itself to EmuSAK with **Update Now**, and your settings, configurations and shortcuts come along. On a Mac, just download the new DMG. Some files still say RyuSAK on purpose, like `RyuSAK.exe` and the Windows and Steam Deck downloads, because older versions look for those names when they update.
 
 ## Install
-Grab the newest build from the [releases page](https://github.com/Casual-Gamer8001/EmuSAK/releases/latest).
+Grab the newest build from the [releases page](https://github.com/Casual-Gamer8001/EmuSAK/releases).
 
 ### Windows
 Run `RyuSAK-<version>-Setup.exe`. Setup asks if you want a standard or a portable install.

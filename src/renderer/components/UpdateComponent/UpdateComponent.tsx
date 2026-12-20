@@ -23,7 +23,7 @@ type UpdateStatus = {
   recoveryPath?: string;
 };
 
-const PROGRESS_ELEMENT_ID = "ryusak-update-progress";
+const PROGRESS_ELEMENT_ID = "emusak-update-progress";
 
 const escapeHtml = (value: string) => value
   .replace(/&/g, "&amp;")
@@ -211,7 +211,7 @@ const UpdateComponent = ({ state }: { state: "downloading" | "downloaded" }) => 
   if ((process.platform !== "win32" || manualUpdateOnly) && hasManualUpdate) {
     return <Box p={2} pb={0}>
       <Alert severity="info">
-        You have version v{currentVersion}, please consider updating to the latest version from <a href="https://github.com/Casual-Gamer8001/EmuSAK/releases/latest" target="_blank">GitHub</a> (v{ latestVersion })
+        You have version v{currentVersion}, please consider updating to the latest version from <a href="https://github.com/Casual-Gamer8001/EmuSAK/releases" target="_blank">GitHub</a> (v{ latestVersion })
       </Alert>
     </Box>;
   }

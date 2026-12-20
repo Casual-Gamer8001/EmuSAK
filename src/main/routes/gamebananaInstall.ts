@@ -230,7 +230,7 @@ export const installGameBananaMod = async (mainWindow: BrowserWindow, ...args: i
   }
 
   const targetDir = getModsPath(titleId, dataPath, emulator);
-  const tempDir = path.join(app.getPath("temp"), "ryusak-gamebanana-mods", `${modId}-${fileId}-${Date.now()}`);
+  const tempDir = path.join(app.getPath("temp"), "emusak-gamebanana-mods", `${modId}-${fileId}-${Date.now()}`);
   const downloadPath = path.join(tempDir, sanitizePathSegment(file.name));
   const modFolderName = sanitizePathSegment(path.basename(file.name, path.extname(file.name)));
   const extension = path.extname(file.name).toLowerCase();

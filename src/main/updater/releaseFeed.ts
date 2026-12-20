@@ -1,6 +1,7 @@
 import semver from "semver";
 
-export const RELEASES_PAGE_URL = "https://github.com/Casual-Gamer8001/EmuSAK/releases/latest";
+// The release list rather than GitHub's "Latest" release, which may be an older release kept for older versions' updater.
+export const RELEASES_PAGE_URL = "https://github.com/Casual-Gamer8001/EmuSAK/releases";
 
 export interface ReleaseAsset {
   name: string;
