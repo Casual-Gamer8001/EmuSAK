@@ -8,7 +8,7 @@ import fs from "fs-extra";
 import path from "path";
 import { pipeline } from "stream";
 import { promisify } from "util";
-import { MirrorDirMeta, PostShadersBody, EmusakGameNames, EmusakShaders, EmusakShaderVariants, GameBananaSearchGameResult, GameBananaSearchModResult, GameBananaFile, EdenShaderVariants } from "../../types";
+import { PostShadersBody, EmusakGameNames, EmusakShaders, EmusakShaderVariants, GameBananaSearchGameResult, GameBananaSearchModResult, GameBananaFile, EdenShaderVariants } from "../../types";
 import { getPlatformAssetPattern, pickNewestRelease } from "../updater/releaseFeed";
 import { EdenCacheError } from "../eden/edenCache";
 
@@ -20,8 +20,6 @@ const SHADER_REPOSITORY_URL = "https://ryusak-shader-backend.azurewebsites.net/"
 const EDEN_SHADER_REPOSITORY_URL = "https://emusak-eden-shaders.azurewebsites.net/";
 
 export enum HTTP_PATHS {
-  COMMUNITY_SAVES_LIST = "metadata/savegames.json",
-  COMMUNITY_SAVES_DOWNLOAD = "savegames/{file_name}",
   SHADERS_LIST_PC   = "metadata/shader_count_spirv.json",
   SHADERS_LIST_MAC  = "metadata/shader_count_macos.json",
   SHADERS_VARIANTS_PC = "metadata/shader_variants_spirv.json",
@@ -239,10 +237,6 @@ class HttpService {
     return this.getFromShaderRepository(HTTP_PATHS.GAME_NAMES).catch(() => ({})) as Promise<EmusakGameNames>;
   }
 
-  public async downloadCommunitySaveList() {
-    return this.getFromShaderRepository(HTTP_PATHS.COMMUNITY_SAVES_LIST).catch(() => []) as Promise<MirrorDirMeta>;
-  }
-
   public async getThreshold() {
     return this.getFromShaderRepository(HTTP_PATHS.THRESHOLD, "TXT")
       .then(threshold => Number(threshold))
@@ -405,10 +399,6 @@ class HttpService {
 
       throw error;
     }
-  }
-
-  public async downloadCommunitySave(fileName: string) {
-    return this.getFromShaderRepository(HTTP_PATHS.COMMUNITY_SAVES_DOWNLOAD.replace("{file_name}", encodeURIComponent(fileName)), "BUFFER") as Promise<ArrayBuffer>;
   }
 
   public async gameBananaSearchGame(match: string) {

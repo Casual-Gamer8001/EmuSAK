@@ -44,17 +44,6 @@ const MAX_GRAPHICS_SHADERS = 5;
 const ZERO_DRIVER_VERSION = Buffer.alloc(4);
 const MIDDLE_DOT = "\u00b7";
 
-// The dynamic-state features in the state's first word. Eden skips graphics records whose features differ from the GPU's.
-const FEATURE_BITS: ReadonlyArray<{ bit: number, name: string }> = [
-  { bit: 1 << 0, name: "EDS1" },
-  { bit: 1 << 1, name: "EDS2" },
-  { bit: 1 << 2, name: "logic op" },
-  { bit: 1 << 3, name: "EDS3 blend" },
-  { bit: 1 << 4, name: "EDS3 enables" },
-  { bit: 1 << 5, name: "vertex input" },
-  { bit: 1 << 20, name: "color write" },
-];
-
 // Vulkan's VkDriverId values.
 const DRIVER_NAMES: { [driverId: number]: string } = {
   1: "AMD",
@@ -384,8 +373,6 @@ export const parseEdenPoolKey = (key: unknown): EdenPool | null => {
   const pool = { cacheVersion, driverId, features };
   return edenPoolKey(pool) === key ? pool : null;
 };
-
-export const edenFeatureNames = (features: number) => FEATURE_BITS.filter(({ bit }) => (features & bit) !== 0).map(({ name }) => name);
 
 export const edenFeaturesHex = (features: number) => `0x${(features >>> 0).toString(16)}`;
 

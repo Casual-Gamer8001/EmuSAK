@@ -11,7 +11,6 @@ import getDirectory from "./getDirectory.ipc";
 import EShopMetaService from "../services/EShopMetaService";
 import openFolderForGame, { openFolderIPCProps } from "./openFolderForGame";
 import ryujinxCompatibility, { ryujinxCompatibilityProps } from "./ryujinxCompatibility";
-import downloadCommunitySave from "./savesDownload";
 import { countShaders, countShadersProps, getShaderCacheKey, getShaderCacheKeys, installShaders, installShadersProps, shareShaders } from "./shaders";
 import { runShaderBuilder, runShaderBuilderProps } from "./shaderBuilder";
 import { searchGameBanana, searchProps } from "./gamebanana";
@@ -50,7 +49,6 @@ export type IPCCalls = {
   "update-eshop-data": ReturnType<typeof EShopMetaService.updateEShopData>,
   "openFolderForGame": ReturnType<typeof openFolderForGame>,
   "getRyujinxCompatibility": ReturnType<typeof ryujinxCompatibility>,
-  "download-community-save": ReturnType<typeof downloadCommunitySave>,
   "count-shaders": ReturnType<typeof countShaders>,
   "get-shader-cache-key": ReturnType<typeof getShaderCacheKey>,
   "get-shader-cache-keys": ReturnType<typeof getShaderCacheKeys>,
@@ -88,7 +86,6 @@ const makeIpcRoutes = (mainWindow: BrowserWindow) => {
   ipcMain.handle("update-eshop-data", async () => EShopMetaService.updateEShopData());
   ipcMain.handle("openFolderForGame", async (_, ...args: openFolderIPCProps) => openFolderForGame(...args));
   ipcMain.handle("getRyujinxCompatibility", async (_, ...args: ryujinxCompatibilityProps) => ryujinxCompatibility(...args));
-  ipcMain.handle("download-community-save", async (_, fileName: string) => downloadCommunitySave(fileName));
   ipcMain.handle("count-shaders", async (_, ...args: countShadersProps) => countShaders(...args));
   ipcMain.handle("get-shader-cache-key", async (_, titleId: string, dataPath: string) => getShaderCacheKey(titleId, dataPath));
   ipcMain.handle("get-shader-cache-keys", async (_, dataPath: string, emulator?: EmulatorKind) => getShaderCacheKeys(dataPath, emulator));

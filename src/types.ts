@@ -1,12 +1,3 @@
-export type MirrorFileMeta = {
-  name: string;
-  type: string;
-  mtime: string;
-  size: number;
-};
-
-export type MirrorDirMeta = Array<MirrorFileMeta>;
-
 export type MirrorUploadResponse = {
   fileSize: number,
   fileName: string,
