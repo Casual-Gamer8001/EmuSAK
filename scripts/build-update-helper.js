@@ -10,6 +10,9 @@ const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..");
 const SOURCE_PATH = path.join(ROOT, "updater", "windows", "RyuSAK.UpdateHelper.cs");
+// EmuSAK's icon: the helper's program icon, and the logo its window draws (embedded under ICON_RESOURCE_NAME).
+const ICON_PATH = path.join(ROOT, "src", "assets", "icon.ico");
+const ICON_RESOURCE_NAME = "RyuSAK.UpdateHelper.icon.ico";
 const OUTPUT_DIR = path.join(ROOT, ".update-helper");
 const HELPER_FILE_NAME = "RyuSAK.UpdateHelper.exe";
 const RECEIPT_FILE_NAME = "build-receipt.json";
@@ -45,6 +48,8 @@ const buildUpdateHelper = () => {
     "/platform:anycpu",
     "/warnaserror+",
     `/out:${helperPath}`,
+    `/win32icon:${ICON_PATH}`,
+    `/resource:${ICON_PATH},${ICON_RESOURCE_NAME}`,
     "/reference:System.dll",
     "/reference:System.Core.dll",
     "/reference:System.Drawing.dll",
@@ -59,6 +64,8 @@ const buildUpdateHelper = () => {
     sourceRevision: process.env.GITHUB_SHA || null,
     sourcePath: "updater/windows/RyuSAK.UpdateHelper.cs",
     sourceSha256: sha256File(SOURCE_PATH),
+    iconPath: "src/assets/icon.ico",
+    iconSha256: sha256File(ICON_PATH),
     workflowSha256: fs.existsSync(WORKFLOW_PATH) ? sha256File(WORKFLOW_PATH) : null,
     fileVersion,
     fileName: HELPER_FILE_NAME,

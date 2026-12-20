@@ -18,6 +18,17 @@ export interface VerifiedDownloadOptions {
   fetch: DownloadFetch;
   onProgress?: (received: number, total: number) => void;
   stallTimeoutMs?: number;
+  // Cancels the download; the partial file is removed and DownloadCancelledError is thrown.
+  signal?: AbortSignal;
+}
+
+export class DownloadCancelledError extends Error {
+  constructor() {
+    super("The download was cancelled.");
+    this.name = "DownloadCancelledError";
+    // The build targets ES3, where a subclass of Error loses its prototype; instanceof needs it back.
+    Object.setPrototypeOf(this, DownloadCancelledError.prototype);
+  }
 }
 
 export const sha256File = (filePath: string) => new Promise<string>((resolve, reject) => {
@@ -32,6 +43,9 @@ export const sha256File = (filePath: string) => new Promise<string>((resolve, re
 // SHA-256 match the release. A verified file left by an earlier attempt is reused instead of downloaded again.
 export const downloadVerified = async (options: VerifiedDownloadOptions) => {
   const expectedSha256 = options.sha256.toLowerCase();
+  if (options.signal?.aborted) {
+    throw new DownloadCancelledError();
+  }
 
   if (await fs.pathExists(options.destination)) {
     if (await sha256File(options.destination) === expectedSha256) {
@@ -47,6 +61,7 @@ export const downloadVerified = async (options: VerifiedDownloadOptions) => {
   const controller = new AbortController();
   const stallTimeoutMs = options.stallTimeoutMs || 60000;
   let stalled = false;
+  let cancelled = false;
   let stallTimer: NodeJS.Timeout = null;
   const restartStallTimer = () => {
     clearTimeout(stallTimer);
@@ -55,8 +70,19 @@ export const downloadVerified = async (options: VerifiedDownloadOptions) => {
       controller.abort();
     }, stallTimeoutMs);
   };
+  const cancel = () => {
+    cancelled = true;
+    controller.abort();
+  };
+  options.signal?.addEventListener("abort", cancel);
 
   try {
+    // A cancel during the checks above came before the listener was there.
+    if (options.signal?.aborted) {
+      cancel();
+      throw new DownloadCancelledError();
+    }
+
     restartStallTimer();
     const response = await options.fetch(options.url, { signal: controller.signal });
 
@@ -108,6 +134,10 @@ export const downloadVerified = async (options: VerifiedDownloadOptions) => {
   } catch (error) {
     await fs.remove(partialPath).catch((): void => undefined);
 
+    if (cancelled) {
+      throw new DownloadCancelledError();
+    }
+
     if (stalled) {
       throw new Error(`The download stalled for ${Math.round(stallTimeoutMs / 1000)} seconds and was cancelled.`);
     }
@@ -115,5 +145,6 @@ export const downloadVerified = async (options: VerifiedDownloadOptions) => {
     throw error;
   } finally {
     clearTimeout(stallTimer);
+    options.signal?.removeEventListener("abort", cancel);
   }
 };

@@ -7,21 +7,25 @@ import type { RequestInit } from "node-fetch";
 import HttpService, { getReleaseFeedUrl } from "../services/HttpService";
 import { appendUpdateLog } from "./updateLog";
 import { getPlatformAssetPattern, pickNewestRelease, RELEASES_PAGE_URL, resolveExpectedSha256, selectReleaseAsset } from "./releaseFeed";
-import { downloadVerified, DownloadResponse, sha256File } from "./verifiedDownload";
-import { applyZipPackage } from "./packageApply";
+import { downloadVerified, DownloadCancelledError, DownloadResponse, sha256File } from "./verifiedDownload";
+import { applyZipPackage, ApplyProgress } from "./packageApply";
 
 // In-app updater, modelled on MDPro4's: every update gets its own staging folder (updates/<version>/) with a
 // bootstrap log and an apply log, downloads are verified against the release's SHA-256 before anything runs,
 // Windows hands off to a small helper that owns the install while EmuSAK is closed, and the outcome is
 // recorded in updates/last-update.json so the next launch can report it.
 
-export type UpdateStage = "checking" | "downloading" | "verified" | "handoff" | "installing";
+export type UpdateStage = "checking" | "downloading" | "verified" | "handoff" | "installing" | "restarting";
 
 export interface UpdateProgress {
   stage: UpdateStage;
   version?: string;
   received?: number;
   total?: number;
+  // While EmuSAK installs a Linux package itself: unpacking (bytes), putting files in place or restoring (files).
+  phase?: ApplyProgress["phase"];
+  done?: number;
+  count?: number;
 }
 
 export interface UpdateResult {
@@ -29,6 +33,13 @@ export interface UpdateResult {
   error?: string;
   logPath?: string;
   openedReleasePage?: boolean;
+  // The player cancelled before anything was changed.
+  cancelled?: boolean;
+}
+
+export interface InstallOptions {
+  // The Windows update window's texts in the player's language; the helper has English ones built in.
+  helperText?: unknown;
 }
 
 export interface UpdateStatus {
@@ -62,6 +73,23 @@ const programNamesStartingWith = (current: string) =>
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+// Only short texts under plain names reach the helper's job file; anything else is left out and the helper uses its
+// own English text for it.
+const cleanHelperText = (text: unknown): Record<string, string> | undefined => {
+  if (!text || typeof text !== "object" || Array.isArray(text)) {
+    return undefined;
+  }
+
+  const cleaned: Record<string, string> = {};
+  Object.entries(text as Record<string, unknown>).slice(0, 60).forEach(([key, value]) => {
+    if (/^[a-zA-Z]{1,40}$/.test(key) && typeof value === "string" && value.trim() && value.length <= 300) {
+      cleaned[key] = value;
+    }
+  });
+
+  return Object.keys(cleaned).length ? cleaned : undefined;
+};
+
 const isInside = (child: string, parent: string) => {
   const relative = path.relative(path.resolve(parent), path.resolve(child));
   return !!relative && relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative);
@@ -78,8 +106,23 @@ const removeQuietly = (target: string) => {
 
 export default class AppUpdater {
   private busy = false;
+  // Set while an update can still be cancelled: until the download is verified, nothing has changed.
+  private cancelController: AbortController = null;
 
   constructor(private readonly isPortable: boolean, private readonly cacheDir: string) {}
+
+  public cancelUpdate() {
+    if (!this.cancelController) {
+      return false;
+    }
+
+    this.cancelController.abort();
+    return true;
+  }
+
+  public async openReleaseNotes() {
+    await shell.openExternal(await this.getNewestReleasePage());
+  }
 
   // Standard Windows installs keep downloads out of the roaming profile; portable builds keep them next to EmuSAK.
   // The folder keeps its RyuSAK name: the update helper of an older version records its result there.
@@ -189,12 +232,15 @@ export default class AppUpdater {
     }
   }
 
-  public async installUpdate(mainWindow: BrowserWindow): Promise<UpdateResult> {
+  public async installUpdate(mainWindow: BrowserWindow, options: InstallOptions = {}): Promise<UpdateResult> {
     if (this.busy) {
       return { ok: false, error: "An update is already being prepared." };
     }
 
     this.busy = true;
+    const cancelController = new AbortController();
+    const signal = cancelController.signal;
+    const fetchSignal = signal as unknown as RequestInit["signal"];
     let logPath: string = null;
     const sendProgress = (progress: UpdateProgress) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
@@ -214,8 +260,9 @@ export default class AppUpdater {
         throw new Error("Updates can only be installed by a packaged EmuSAK build.");
       }
 
+      this.cancelController = cancelController;
       sendProgress({ stage: "checking" });
-      const response = await HttpService.request(getReleaseFeedUrl());
+      const response = await HttpService.request(getReleaseFeedUrl(), { signal: fetchSignal });
       if (!response.ok) {
         throw new Error(`GitHub release check failed with ${response.status} ${response.statusText}`);
       }
@@ -232,7 +279,7 @@ export default class AppUpdater {
       log(`Preparing the update from ${currentVersion} to ${release.version} (${asset.name}).`);
 
       const expected = await resolveExpectedSha256(release, asset, async (url) => {
-        const checksumResponse = await HttpService.request(url);
+        const checksumResponse = await HttpService.request(url, { signal: fetchSignal });
         if (!checksumResponse.ok) {
           throw new Error(`Checksum download failed with ${checksumResponse.status} ${checksumResponse.statusText}`);
         }
@@ -247,6 +294,7 @@ export default class AppUpdater {
         destination: packagePath,
         sha256: expected.sha256,
         size: asset.size,
+        signal,
         fetch: (url, init) => HttpService.request(url, { signal: init.signal as unknown as RequestInit["signal"] }) as unknown as Promise<DownloadResponse>,
         onProgress: (received, total) => {
           const now = Date.now();
@@ -256,11 +304,16 @@ export default class AppUpdater {
           }
         }
       });
+      // A cancel that came in as the download finished still counts: nothing has changed yet.
+      this.cancelController = null;
+      if (signal.aborted) {
+        throw new DownloadCancelledError();
+      }
       log(download.reused ? `Reusing the verified download ${packagePath}` : `Downloaded and verified ${packagePath}`);
       sendProgress({ stage: "verified", version: release.version });
 
       if (process.platform === "win32") {
-        await this.handOffToWindowsHelper(stagingDir, packagePath, expected.sha256, asset.size, currentVersion, release.version, log);
+        await this.handOffToWindowsHelper(stagingDir, packagePath, expected.sha256, asset.size, currentVersion, release.version, log, cleanHelperText(options.helperText));
         sendProgress({ stage: "handoff", version: release.version });
         setTimeout(() => app.quit(), 500);
         return { ok: true, logPath };
@@ -268,11 +321,14 @@ export default class AppUpdater {
 
       sendProgress({ stage: "installing", version: release.version });
       logPath = path.join(stagingDir, "apply-update.log");
-      const applied = await this.applyLinuxPackage(stagingDir, packagePath, currentVersion, release.version, logPath);
+      const applied = await this.applyLinuxPackage(stagingDir, packagePath, currentVersion, release.version, logPath, (progress) => {
+        sendProgress({ stage: "installing", version: release.version, phase: progress.phase, done: progress.done, count: progress.total });
+      });
       if (!applied.ok) {
         return { ok: false, error: applied.error, logPath };
       }
 
+      sendProgress({ stage: "restarting", version: release.version });
       // app.relaunch starts the new build only after this process has exited, so the single-instance lock is free.
       // If the new version installed the program under its other name, that one is started.
       const execPath = fs.existsSync(process.execPath) || !applied.executable
@@ -282,6 +338,13 @@ export default class AppUpdater {
       app.quit();
       return { ok: true, logPath };
     } catch (error) {
+      if (signal.aborted || error instanceof DownloadCancelledError) {
+        if (logPath) {
+          appendUpdateLog(logPath, "The update was cancelled before anything was changed.");
+        }
+        return { ok: false, cancelled: true, logPath };
+      }
+
       const message = errorMessage(error);
       if (logPath) {
         appendUpdateLog(logPath, `Update failed: ${message}`);
@@ -290,10 +353,11 @@ export default class AppUpdater {
       return { ok: false, error: message, logPath };
     } finally {
       this.busy = false;
+      this.cancelController = null;
     }
   }
 
-  private async handOffToWindowsHelper(stagingDir: string, installerPath: string, installerSha256: string, installerSize: number, currentVersion: string, targetVersion: string, log: (message: string) => void) {
+  private async handOffToWindowsHelper(stagingDir: string, installerPath: string, installerSha256: string, installerSize: number, currentVersion: string, targetVersion: string, log: (message: string) => void, text?: Record<string, string>) {
     const bundledDir = path.join(process.resourcesPath, "updater");
     const bundledHelper = path.join(bundledDir, HELPER_FILE_NAME);
     if (!(await fs.pathExists(bundledHelper))) {
@@ -336,7 +400,8 @@ export default class AppUpdater {
       // Portable settings live in electron_cache inside the install; setup never touches them and neither does the helper.
       preserve: ["electron_cache"],
       handoffTimeoutSeconds: 120,
-      installTimeoutSeconds: 900
+      installTimeoutSeconds: 900,
+      text
     };
     const jobPath = path.join(helperDir, "update-job.json");
     await fs.writeJson(jobPath, job, { spaces: 2 });
@@ -355,7 +420,7 @@ export default class AppUpdater {
     log("Helper launch request accepted by Windows.");
   }
 
-  private async applyLinuxPackage(stagingDir: string, packagePath: string, currentVersion: string, targetVersion: string, logPath: string) {
+  private async applyLinuxPackage(stagingDir: string, packagePath: string, currentVersion: string, targetVersion: string, logPath: string, onProgress?: (progress: ApplyProgress) => void) {
     const log = (message: string) => appendUpdateLog(logPath, message);
     log(`Starting the update from ${currentVersion} to ${targetVersion} using ${packagePath}`);
 
@@ -370,7 +435,8 @@ export default class AppUpdater {
       // Settings live in electron_cache, and the portable marker stays exactly as the user has it.
       preserve: ["electron_cache", "portable"],
       executables: LINUX_EXECUTABLES,
-      log
+      log,
+      onProgress
     });
 
     if (result.ok) {

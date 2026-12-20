@@ -1,10 +1,19 @@
 import AdmZip from "adm-zip";
 import fs from "fs-extra";
 import path from "path";
+import { Readable, Transform } from "stream";
+import zlib from "zlib";
 
 // Applies a full app package (the Linux/Steam Deck zip) to the running install the way MDPro4 applies its patches:
 // validate everything first, journal every change (originals are moved aside, never overwritten), write the
 // version marker last, and put every original back if any step fails.
+
+export interface ApplyProgress {
+  // unpack: bytes unpacked from the zip; apply: files put in place; restore: files put back after a failure
+  phase: "unpack" | "apply" | "restore";
+  done: number;
+  total: number;
+}
 
 export interface ApplyZipPackageOptions {
   zipPath: string;
@@ -18,6 +27,7 @@ export interface ApplyZipPackageOptions {
   preserve: string[];
   executables: string[];
   log: (message: string) => void;
+  onProgress?: (progress: ApplyProgress) => void;
   retryDelayMs?: number;
 }
 
@@ -189,6 +199,149 @@ const readManifest = async (manifestPath: string): Promise<string[]> => {
   }
 };
 
+const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+// Calls report at most every 100 ms (and always for the last step), and gives EmuSAK's window a turn each time.
+const progressReporter = (report: (done: number, total: number) => void) => {
+  let last = 0;
+  return async (done: number, total: number) => {
+    const now = Date.now();
+    if (done < total && now - last < 100) {
+      return;
+    }
+    last = now;
+    report(done, total);
+    await nextTurn();
+  };
+};
+
+// Where an entry of the zip goes inside the unpack folder. Refuses absolute paths, drive letters, ".." and names with
+// a colon or a NUL in them. A folder entry may be the unpack folder itself; a file never is.
+const resolveArchivePath = (root: string, name: string, isFolder: boolean) => {
+  const parts = name.replace(/\\/g, "/").split("/").filter((part) => part !== "" && part !== ".");
+  if ((!isFolder && parts.length === 0) || path.isAbsolute(name) || /^[a-zA-Z]:/.test(name)
+    || parts.some((part) => part === ".." || part.indexOf(":") !== -1 || part.indexOf("\0") !== -1)) {
+    throw new Error(`Invalid path in the update package: ${name}`);
+  }
+
+  return path.join(root, ...parts);
+};
+
+// CRC-32, as stored in the zip for each file. Node 16 (Electron 18) has no zlib.crc32, and this runs on chunks of a
+// megabyte or so, so EmuSAK's window never waits on it for long.
+const CRC_TABLE = new Int32Array(256).map((_, n) => {
+  let c = n;
+  for (let bit = 0; bit < 8; bit++) {
+    c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  }
+  return c;
+});
+const updateCrc32 = (crc: number, chunk: Buffer) => {
+  let c = ~crc;
+  for (let index = 0; index < chunk.length; index++) {
+    c = CRC_TABLE[(c ^ chunk[index]) & 0xff] ^ (c >>> 8);
+  }
+  return ~c >>> 0;
+};
+
+// Unpacks one file of the zip: zlib inflates it off the main thread and it is written as it comes, so EmuSAK's window
+// keeps showing progress even through the program file, which is most of the package. Like adm-zip, it checks each
+// file's size and CRC-32 and keeps the Unix permission bits stored in the zip.
+const unpackFile = async (entry: AdmZip.IZipEntry, target: string, onBytes: (written: number) => void) => {
+  const header = entry.header;
+  if (header.flags & 1) {
+    throw new Error(`The update package's ${entry.entryName} is encrypted.`);
+  }
+  if (header.method !== 0 && header.method !== 8) {
+    throw new Error(`The update package's ${entry.entryName} uses an unknown compression method.`);
+  }
+
+  // The compressed data is handed over a megabyte at a time, so it is inflated at the pace the file is written.
+  const compressed = entry.getCompressedData();
+  const slice = 1024 * 1024;
+  let offset = 0;
+  const source = new Readable({
+    read() {
+      if (offset >= compressed.length) {
+        this.push(null);
+        return;
+      }
+      const end = Math.min(compressed.length, offset + slice);
+      this.push(compressed.subarray(offset, end));
+      offset = end;
+    }
+  });
+  let written = 0;
+  let crc = 0;
+  const count = new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      written += chunk.length;
+      crc = updateCrc32(crc, chunk);
+      onBytes(written);
+      done(null, chunk);
+    }
+  });
+  const inflate = header.method === 8 && compressed.length > 0 ? zlib.createInflateRaw({ chunkSize: slice }) : null;
+  const output = fs.createWriteStream(target);
+
+  await new Promise<void>((resolve, reject) => {
+    let failed = false;
+    const fail = (error: Error) => {
+      if (failed) return;
+      failed = true;
+      source.destroy();
+      inflate?.destroy();
+      count.destroy();
+      output.destroy();
+      reject(error);
+    };
+    source.on("error", fail);
+    inflate?.on("error", fail);
+    count.on("error", fail);
+    output.on("error", fail);
+    // "close" rather than "finish": the file's handle is closed by then.
+    output.on("close", () => {
+      if (!failed) resolve();
+    });
+    (inflate ? source.pipe(inflate).pipe(count) : source.pipe(count)).pipe(output);
+  });
+
+  if (written !== header.size || crc !== header.crc >>> 0) {
+    throw new Error(`The update package's ${entry.entryName} didn't unpack correctly.`);
+  }
+
+  await fs.chmod(target, ((header.attr >>> 16) & 0xfff) || 0o666);
+};
+
+// Unpacks the zip file by file, reporting the bytes written, without blocking EmuSAK's window: the zip is read
+// asynchronously, adm-zip only parses its index, and each file is inflated and written by unpackFile.
+const extractArchive = async (zipPath: string, targetDir: string, report: (done: number, total: number) => Promise<void>) => {
+  const archive = new AdmZip(await fs.readFile(zipPath));
+  const entries = archive.getEntries();
+  const total = entries.reduce((sum, entry) => sum + (entry.isDirectory ? 0 : entry.header.size), 0);
+  let done = 0;
+
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index];
+    const target = resolveArchivePath(targetDir, entry.entryName, entry.isDirectory);
+    if (entry.isDirectory) {
+      await fs.ensureDir(target);
+      continue;
+    }
+
+    await fs.ensureDir(path.dirname(target));
+    const before = done;
+    await unpackFile(entry, target, (written) => {
+      // Progress inside a file is best effort; the report after each file is awaited.
+      report(before + written, total).catch((): void => undefined);
+    });
+    done += entry.header.size;
+    await report(done, total);
+  }
+
+  await report(total, total);
+};
+
 export const applyZipPackage = async (options: ApplyZipPackageOptions): Promise<ApplyZipPackageResult> => {
   const log = options.log;
   const retryDelayMs = options.retryDelayMs ?? 300;
@@ -199,6 +352,7 @@ export const applyZipPackage = async (options: ApplyZipPackageOptions): Promise<
   const journal: JournalEntry[] = [];
   const createdDirs: string[] = [];
   let changesStarted = false;
+  const reportPhase = (phase: ApplyProgress["phase"]) => progressReporter((done, total) => options.onProgress?.({ phase, done, total }));
 
   try {
     await fs.remove(extractDir);
@@ -208,9 +362,7 @@ export const applyZipPackage = async (options: ApplyZipPackageOptions): Promise<
       await fs.move(backupDir, `${backupDir}-${Date.now()}`);
     }
 
-    // keepOriginalPermission keeps the Unix permission bits stored in the archive.
-    const archive = new AdmZip(options.zipPath);
-    (archive.extractAllTo as (targetPath: string, overwrite?: boolean, keepOriginalPermission?: boolean) => void)(extractDir, true, true);
+    await extractArchive(options.zipPath, extractDir, reportPhase("unpack"));
 
     const { root: packageRoot, executable } = await findPackageRoot(extractDir, options.executableNames);
     const packagedVersion = await readPackageVersion(path.join(packageRoot, ...markerKey.split("/")));
@@ -262,6 +414,8 @@ export const applyZipPackage = async (options: ApplyZipPackageOptions): Promise<
     changesStarted = true;
     let backupIndex = 0;
     const nextBackupPath = () => path.join(backupDir, String(backupIndex++));
+    const reportApply = reportPhase("apply");
+    const changes = deletions.length + writes.length;
 
     for (let index = 0; index < deletions.length; index++) {
       const deletion = deletions[index];
@@ -270,6 +424,7 @@ export const applyZipPackage = async (options: ApplyZipPackageOptions): Promise<
       journal.push(entry);
       await withRetry(() => moveFile(deletion.target, backup), `delete ${deletion.key}`, log, retryDelayMs);
       entry.backup = backup;
+      await reportApply(index + 1, changes);
     }
 
     for (let index = 0; index < writes.length; index++) {
@@ -286,6 +441,7 @@ export const applyZipPackage = async (options: ApplyZipPackageOptions): Promise<
 
       await withRetry(() => moveFile(write.source, write.target), `install ${write.key}`, log, retryDelayMs);
       entry.placed = true;
+      await reportApply(deletions.length + index + 1, changes);
     }
 
     if (process.platform !== "win32") {
@@ -312,6 +468,7 @@ export const applyZipPackage = async (options: ApplyZipPackageOptions): Promise<
 
     log("Restoring the previous version...");
     let recoveryFailed = false;
+    const reportRestore = reportPhase("restore");
     for (let index = journal.length - 1; index >= 0; index--) {
       const entry = journal[index];
       try {
@@ -325,6 +482,7 @@ export const applyZipPackage = async (options: ApplyZipPackageOptions): Promise<
         recoveryFailed = true;
         log(`Rollback failed for ${entry.target}: ${errorMessage(rollbackError)}`);
       }
+      await reportRestore(journal.length - index, journal.length);
     }
 
     for (let index = createdDirs.length - 1; index >= 0; index--) {
